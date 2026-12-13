@@ -23,9 +23,15 @@ Este documento explica, en palabras simples, qué riesgos se consideraron y qué
 | Cadena de suministro | Una librería de un CDN modificada | Cero dependencias externas: sin CDN, sin fuentes web, sin paquetes. Todo el código está en este repositorio. |
 | Conexiones no autorizadas | Que la página envíe datos a otro servidor | Política de seguridad de contenido (CSP) estricta: solo se permite conectar a `https://api.geckoterminal.com`; el script y el estilo solo corren si coincide su huella sha256; sin formularios, sin `object`, sin `base`. |
 | Fuga de información al navegar | Que otro sitio sepa desde dónde llegaste | `referrer` en `no-referrer`; las peticiones salen con `credentials: "omit"` y sin caché. Los enlaces externos usan `rel="noopener noreferrer"`. |
-| Abuso de la API pública | Demasiadas peticiones | Máximo 8 llamadas por minuto (GeckoTerminal permite unas 10 sin clave). Si responde 429 (límite), espera 2 minutos. |
+| Abuso de la API pública | Demasiadas peticiones | Máximo 6 llamadas por minuto, con al menos 2.5 segundos entre una y otra. Si GeckoTerminal responde 429 (límite) o la lectura falla por red, espera 90 segundos antes de reintentar. Un token sin datos de dueños se vuelve a consultar cada 2 minutos. |
 | Sitios falsos (phishing) | Copias de Phantom o Jupiter | La página no enlaza a ninguna cartera para conectar. Advierte usar solo los sitios oficiales y nunca compartir la frase de recuperación. |
 | Errores que rompen la página | Sin internet o API caída | El error se muestra en pantalla y la repetición sigue funcionando. No se inventan datos. |
+
+## Qué pueden ver otros
+
+- **GitHub** ve la IP y el navegador de quien abre la página, como cualquier sitio.
+- **GeckoTerminal** ve la IP de quien abre la página y el origen `angelaragonmartinez.github.io`, que el navegador envía siempre en este tipo de lecturas. No recibe cookies, referrer ni datos personales.
+- **El historial del repositorio** no contiene correos personales: los commits están firmados como `Claude <noreply@anthropic.com>`.
 
 ## Controles que NO se aplicaron (y por qué)
 

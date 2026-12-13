@@ -247,15 +247,19 @@ a { color: var(--cyan); }
       <p class="sub">Muestra: las 3 horas del panel, 4 monedas. Prueba: las 5 horas anteriores de BEAT y JOB (de 1:09 a 6:08 de la mañana, hora UTC−6), que el bot nunca vio al ajustar. BEAT cayó 36% en ese tramo.</p>
       <div class="scroll"><table><thead><tr><th>Variante</th><th class="r">Muestra 3 h</th><th class="r">Prueba 5 h</th></tr></thead><tbody id="lsVars"></tbody></table></div>
       <p class="sub">Verde: queda arriba de no operar. Rojo: queda abajo. Entre paréntesis, el número de operaciones.</p>
+      <p id="lsCost"></p>
       <div class="mt14 label">Lo que tiene lógica general</div>
       <ul>
         <li>Menos comisión por swap ayuda siempre. Jupiter dice cobrar de 0% a 0.5% (<a href="https://docs.jup.ag/user-docs/trade/swap/fees" target="_blank" rel="noopener noreferrer">documentación de Jupiter</a>), contra 0.85% supuesto de Phantom.</li>
         <li>Compras más chicas pierden menos cuando la técnica no tiene ventaja, y más grandes pierden más. En las dos pruebas pasó igual.</li>
         <li>Perseguir la moneda con más volumen es peligroso: en la prueba, BEAT tenía mucho volumen porque se estaba desplomando y el bot compró 4 veces.</li>
+        <li>Operar menos ayuda porque cada operación cuesta casi 5%. En la prueba, todas las reglas para operar menos perdieron menos que el video. Ninguna quedó arriba de no operar en las dos pruebas.</li>
       </ul>
       <div class="mt10 label">Lo que solo funcionó por suerte</div>
       <ul>
         <li>El stop de −15% fue el mejor en la muestra (+70 MXN) porque BRUME subió unas 5 veces. En la prueba fue de los peores. Eso es sobreajuste.</li>
+        <li>Esperar confirmación antes de vender (cierre de vela o 10 minutos) ganó en la muestra: BRUME tocaba el stop con mechas de un minuto y luego se recuperaba. En la prueba BEAT siguió cayendo y salió en −14% y −15% en vez de −8%.</li>
+        <li>Una posición a la vez, dejando que solo el stop o el trailing decidan, quedó arriba de no operar en la muestra y abajo en la prueba.</li>
         <li>Las 4 monedas se eligieron porque estaban en tendencia al final, así que la muestra ya venía con suerte.</li>
       </ul>
       <p><strong>Conclusión honesta:</strong> ninguna variante le ganó a no operar en las dos pruebas. La prudente es la más estable: en las dos pierde poco, casi solo el costo de entrar y salir. 8 horas de 4 monedas son pocos datos para confiar en cualquier técnica.</p>
@@ -337,6 +341,7 @@ const DEFAULTS = {
   capitalMxn: 1000, sizePct: 10, hardStopPct: 8, trailActPct: 15, trailPct: 10, cooldownMin: 0, maxOpen: 5,
   minVol1h: 40000, top10On: false, top10Max: 25,
   goalOn: true, goalPct: 100, giveBackOn: true, giveBackPct: 50, giveBackMinGainPct: 10, maxLossOn: true, maxLossPct: 30, trendOn: false,
+  maxBuys: 0, noRebuyAfterStop: false, edgeMult: 0, stopOnClose: false, stopConfirmN: 1, minHoldMin: 0, panicStopPct: 25,
   phantomOn: true, phantomPct: 0.85, slipPct: 0.5, priorityFeeSol: 0.0001, rentRecover: true, bitsoTakerPct: 0.78,
   solMxnAsk: 1142.30, solMxnBid: 1141.48, solUsd: 57.59, usdMxn: 19.83, bitsoSolWithdraw: 0.00078, speiOutMxn: 0, baseFeeSol: 0.000005, rentSol: 0.00203928
 };
@@ -357,7 +362,18 @@ const GROUPS = [
     { k: "trailActPct", label: "Activar trailing al subir", unit: "%", step: 1, min: 1 },
     { k: "trailPct", label: "Trailing bajo el máximo", unit: "%", step: 1, min: 1 },
     { k: "cooldownMin", label: "Espera para recomprar", unit: "min", step: 1, min: 0, help: "El video no esperaba." },
-    { k: "maxOpen", label: "Posiciones a la vez", unit: "máx", step: 1, min: 1 }
+    { k: "maxOpen", label: "Posiciones a la vez", unit: "máx", step: 1, min: 1, help: "Con 1, compra y no hace nada más hasta que el stop o el trailing decidan." }
+  ]},
+  { title: "Operar menos", items: [
+    { k: "maxBuys", label: "Máximo de compras en total", unit: "compras", step: 1, min: 0, help: "0 = sin límite." },
+    { k: "noRebuyAfterStop", label: "No recomprar un token que tocó su stop", check: true },
+    { k: "edgeMult", label: "Comprar solo si subió más que el costo", unit: "veces", step: 0.5, min: 0, help: "Compara lo que subió en 1 hora con lo que cuesta comprar y vender. 0 = apagado." }
+  ]},
+  { title: "Esperar antes de vender", items: [
+    { k: "stopOnClose", label: "El stop cuenta solo al cierre de la vela", check: true, help: "Ignora las mechas de un minuto." },
+    { k: "stopConfirmN", label: "Velas seguidas bajo el stop", unit: "velas", step: 1, min: 1 },
+    { k: "minHoldMin", label: "Tiempo mínimo antes del stop", unit: "min", step: 1, min: 0 },
+    { k: "panicStopPct", label: "Venta inmediata si cae", unit: "%", step: 1, min: 1, help: "Protección: vende sin esperar si la caída es así de fuerte." }
   ]},
   { title: "Filter", items: [
     { k: "minVol1h", label: "Volumen mínimo en 1 hora", unit: "USD", step: 5000, min: 0 },
@@ -897,7 +913,12 @@ function liveTick(first) {
     const s = live.status();
     if (!s.lastOk) {
       liveWarn(TARGET === "claude" ? "No pude leer GeckoTerminal desde aquí. El visor de Claude no deja que una página se conecte a otros sitios, por seguridad. Esta misma página sí funciona en vivo si la abres desde un sitio propio, como GitHub Pages. Sigo intentando cada minuto." : "No pude leer GeckoTerminal. Puede ser falta de internet, el límite de peticiones o que el sitio bloqueó la lectura desde el navegador. No invento datos: sigo intentando cada minuto y puedes volver a Repetición.");
-    } else liveWarn("Falló una lectura (" + String(err && err.message || err).slice(0, 40) + "). Reintento en un minuto.");
+    } else {
+      const m = String(err && err.message || err);
+      liveWarn(["429", "bloqueo", "espera", "limite"].includes(m)
+        ? "GeckoTerminal limitó las lecturas gratuitas por un momento. Lo que ya leí sigue en pantalla y reintento solo en uno o dos minutos."
+        : "Falló una lectura (" + m.slice(0, 40) + "). Reintento en un minuto.");
+    }
     renderStatus();
   }).finally(() => {
     liveBusy = false;
@@ -938,6 +959,8 @@ function renderLessons() {
     });
     lv.appendChild(tr);
   });
+  const rc = LESSONS.roundTrip;
+  $("lsCost").textContent = "Cada operación completa (comprar y luego vender al mismo precio) cuesta entre " + nf2.format(rc.min) + "% y " + nf2.format(rc.max) + "% de lo que compras, con compras de unos 5 dólares. Para ganar, la moneda tiene que subir más que eso cada vez.";
 }
 renderLessons();
 $("usePrudent").addEventListener("click", () => { params = Object.assign({}, DEFAULTS, LESSONS.prudent); buildControls(); recompute(); window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); });

@@ -61,7 +61,16 @@ var Engine = (function () {
       maxLossPct: num(p.maxLossPct, 1, 100, 30),
       poolFeeMult: num(p.poolFeeMult === undefined ? 1 : p.poolFeeMult, 0, 1, 1),
       trendOn: !!p.trendOn,
-      trendMin: Math.round(num(p.trendMin, 5, 240, 60))
+      trendMin: Math.round(num(p.trendMin, 5, 240, 60)),
+      // Menos operaciones (0 o false = apagado, igual que antes)
+      maxBuys: Math.round(num(p.maxBuys, 0, 1000, 0)),
+      noRebuyAfterStop: !!p.noRebuyAfterStop,
+      edgeMult: num(p.edgeMult, 0, 20, 0),
+      // Esperar confirmación antes de salir por el stop fijo
+      stopOnClose: !!p.stopOnClose,
+      stopConfirmN: Math.round(num(p.stopConfirmN, 1, 30, 1)),
+      minHoldMin: Math.round(num(p.minHoldMin, 0, 240, 0)),
+      panicStopPct: num(p.panicStopPct, 1, 90, 25)
     };
   }
 
@@ -153,6 +162,15 @@ var Engine = (function () {
     };
   }
 
+  // Costo de una operación completa (comprar y vender al mismo precio), en % del monto.
+  function roundTripPct(T, price, usd, P, rentSol) {
+    var netSol = P.baseFeeSol + P.priorityFeeSol;
+    var b = quoteBuy(T, price, usd, P);
+    var sl = quoteSell(T, price, b.tokens, P);
+    var lost = usd - sl.usd + 2 * netSol * P.solUsd + (P.rentRecover ? 0 : (rentSol || 0) * P.solUsd);
+    return lost / usd * 100;
+  }
+
   function quoteSell(T, price, qty, P) {
     var ph = P.phantomOn ? P.phantomPct / 100 : 0;
     var g = qty * price;
@@ -192,6 +210,10 @@ var Engine = (function () {
     var lastRank = "";
     var peakEq = baseEq;
     var halted = null;
+    var confirmMode = P.stopOnClose || P.stopConfirmN > 1 || P.minHoldMin > 0;
+    var buys = 0;
+    var stoppedOut = {};
+    var lastEdgeLog = {};
 
     function L(i, agent, sym, msg) {
       log.push({ i: i, agent: agent, sym: sym, msg: msg });
@@ -233,6 +255,7 @@ var Engine = (function () {
       trades.push(tr);
       fills.push({ i: i, sym: T.meta.sym, side: "sell", price: price, usd: proceeds, pnl: pnl, reason: reason });
       lastExit[T.meta.sym] = i;
+      if (reason === "stop" || reason === "pánico") stoppedOut[T.meta.sym] = true;
       counts.executor++;
       L(i, "executor", T.meta.sym, "Vende " + T.meta.sym + " a " + fmtPx(price) + " (" + signPct(tr.movePct) + " de precio). Resultado neto " + signUsd(pnl) + " tras comisiones.");
     }
@@ -249,6 +272,34 @@ var Engine = (function () {
         var trail = pos.trailOn ? pos.peak * (1 - P.trailPct / 100) : -Infinity;
         var level = Math.max(hard, trail);
         var why = trail >= hard ? "trailing" : "stop";
+        if (confirmMode && why === "stop") {
+          // Espera: el stop fijo solo cuenta con velas cerradas, tras el tiempo mínimo,
+          // salvo una caída extrema (stop de pánico) que vende de inmediato.
+          var panic = pos.entry * (1 - P.panicStopPct / 100);
+          if (c.l <= panic) {
+            counts.risk++;
+            L(i, "risk", T.meta.sym, "Caída extrema de -" + P.panicStopPct + "% en " + T.meta.sym + ": vende sin esperar confirmación.");
+            sell(i, pos, Math.min(c.o, panic), "pánico");
+            continue;
+          }
+          var heldMin = (i - pos.iIn) * DATA.step / 60;
+          if (heldMin >= P.minHoldMin && c.c <= hard) pos.below = (pos.below || 0) + 1;
+          else pos.below = 0;
+          if (pos.below >= P.stopConfirmN) {
+            counts.risk++;
+            L(i, "risk", T.meta.sym, T.meta.sym + " cerró bajo el stop de -" + P.hardStopPct + "% " + pos.below + " vela(s) seguidas: vende al cierre.");
+            sell(i, pos, c.c, "stop");
+            continue;
+          }
+          if (c.h > pos.peak) pos.peak = c.h;
+          if (!pos.trailOn && pos.peak >= pos.entry * (1 + P.trailActPct / 100)) {
+            pos.trailOn = true;
+            counts.risk++;
+            L(i, "risk", T.meta.sym, T.meta.sym + " llegó a +" + P.trailActPct + "%. Se activa el trailing stop a " + P.trailPct + "% bajo el máximo.");
+          }
+          still.push(pos);
+          continue;
+        }
         if (c.o <= level) {
           counts.risk++;
           L(i, "risk", T.meta.sym, (why === "stop" ? "Stop de -" + P.hardStopPct + "%" : "Trailing stop") + " en " + T.meta.sym + ": la vela abrió por debajo, sale al precio de apertura.");
@@ -357,6 +408,8 @@ var Engine = (function () {
           if (positions.length >= P.maxOpen) return;
           for (var q = 0; q < positions.length; q++) if (positions[q].t === ti) return;
           if (lastExit[m.sym] !== undefined && i - lastExit[m.sym] < Math.max(1, Math.ceil(P.cooldownMin * 60 / DATA.step))) return;
+          if (P.maxBuys && buys >= P.maxBuys) return;
+          if (P.noRebuyAfterStop && stoppedOut[m.sym]) return;
           var price = T4.candle[i].c;
           var eqNow = equityAt(i);
           var size = eqNow * P.sizePct / 100;
@@ -367,6 +420,19 @@ var Engine = (function () {
             return;
           }
           if (size > maxUsd) size = maxUsd;
+          if (P.edgeMult > 0) {
+            // Movimiento esperado: lo que subió en la última hora. Debe superar el costo de ida y vuelta.
+            var cost = roundTripPct(T4, price, size, P, rent);
+            var bk = Math.max(1, Math.round(3600 / DATA.step)), pc2 = null;
+            for (var b2 = i - bk; b2 >= Math.max(0, i - 2 * bk); b2--) if (T4.candle[b2]) { pc2 = T4.candle[b2].c; break; }
+            var mv = pc2 === null ? null : (price / pc2 - 1) * 100;
+            if (mv === null || mv < cost * P.edgeMult) {
+              if (lastEdgeLog[m.sym] !== i - 1) L(i, "executor", m.sym, "No compra " + m.sym + ": subió " + (mv === null ? "?" : mv.toFixed(1) + "%") + " en 1 h y la operación completa cuesta " + cost.toFixed(1) + "%.");
+              lastEdgeLog[m.sym] = i;
+              return;
+            }
+          }
+          buys++;
           var qb = quoteBuy(T4, price, size, P);
           sol -= size / P.solUsd + netSol + rent;
           if (rent) { accountOpen[m.sym] = true; fees.rentUsd += rent * P.solUsd; }
@@ -429,6 +495,6 @@ var Engine = (function () {
   function signPct(v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%"; }
   function signUsd(v) { return (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toFixed(2); }
 
-  return { run: run, prepare: prepare, onRamp: onRamp, offRamp: offRamp, pumpFeePct: pumpFeePct, cleanParams: cleanParams, TIERS: TIERS };
+  return { run: run, prepare: prepare, roundTripPct: roundTripPct, onRamp: onRamp, offRamp: offRamp, pumpFeePct: pumpFeePct, cleanParams: cleanParams, TIERS: TIERS };
 })();
 if (typeof module !== "undefined") module.exports = Engine;

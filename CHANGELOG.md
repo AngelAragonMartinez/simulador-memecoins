@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [1.1.0] - 2026-12-13
+
+### Agregado
+- Reglas para operar menos: máximo de compras, no recomprar un token que tocó su stop y comprar solo si subió más que el costo de la operación completa.
+- Reglas para esperar antes de vender: stop al cierre de la vela, velas seguidas bajo el stop, tiempo mínimo y venta inmediata ante una caída fuerte.
+- 7 variantes nuevas en la tabla, incluida "una posición a la vez y solo salen los límites", y el costo de una operación completa (4.3% a 5.2%).
+- Capturas del simulador en `docs/` y README nuevo.
+
+### Corregido
+- Modo en vivo: GeckoTerminal limitaba las lecturas (429) y el navegador solo veía "Failed to fetch". Ahora las espacia (6 por minuto, 2.5 s entre cada una), espera 90 s si lo frenan y reintenta los datos de dueños cada 2 minutos en vez de rendirse tras 3 fallos.
+
+### Seguridad
+- SECURITY.md explica qué ven GitHub y GeckoTerminal de quien abre la página.
+
 ## [1.0.0] - 2026-12-13
 
 ### Agregado

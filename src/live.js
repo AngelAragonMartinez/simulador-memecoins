@@ -3,7 +3,13 @@ var Live = (function () {
   var API = "https://api.geckoterminal.com/api/v2";
   var B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   var SOL_MINT = "So11111111111111111111111111111111111111112";
-  var MAX_CALLS_PER_MIN = 8; // el API público sin clave permite unas 10 por minuto
+  // El API público sin clave tiene un límite por minuto que comparte cada IP.
+  // Probado en GitHub Pages (13 dic 2026): ráfagas de 6 lecturas seguidas
+  // provocaron respuestas 429. Por eso leemos menos y con pausas.
+  var MAX_CALLS_PER_MIN = 6;
+  var MIN_GAP_MS = 2500;       // pausa mínima entre dos lecturas
+  var INFO_RETRY_MS = 120000;  // si falla la lectura de dueños, se reintenta en 2 min
+  var BACKOFF_MS = 90000;      // pausa tras un 429 o un bloqueo
   var WATCH = 5;
 
   function addrOf(id) {
@@ -24,6 +30,8 @@ var Live = (function () {
     var startTs = null;
     var lastTickOk = null;
     var rotate = 0;
+    var lastCall = 0;
+    var sleep = opts.sleep || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
     function get(path) {
       var t = opts.now();
@@ -31,17 +39,34 @@ var Live = (function () {
       if (t < backoffUntil) return Promise.reject(new Error("espera"));
       if (calls.length >= MAX_CALLS_PER_MIN) return Promise.reject(new Error("limite"));
       calls.push(t);
-      return opts.fetch(API + path, {
-        method: "GET", credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store",
-        headers: { Accept: "application/json" }
+      var wait = Math.max(0, lastCall + MIN_GAP_MS - t);
+      lastCall = t + wait;
+      return sleep(wait).then(function () {
+        if (opts.now() < backoffUntil) throw new Error("espera");
+        return opts.fetch(API + path, {
+          method: "GET", credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store",
+          headers: { Accept: "application/json" }
+        }).catch(function () {
+          // El navegador no deja ver la respuesta (por ejemplo un 429 sin permiso CORS)
+          // o no hay internet. Se trata como límite: pausa y luego se reintenta.
+          backoffUntil = opts.now() + BACKOFF_MS;
+          throw new Error("bloqueo");
+        });
       }).then(function (r) {
-        if (r.status === 429) { backoffUntil = opts.now() + 120000; throw new Error("429"); }
+        if (r.status === 429) { backoffUntil = opts.now() + BACKOFF_MS; throw new Error("429"); }
         if (!r.ok) throw new Error("http " + r.status);
         return r.text();
       }).then(function (text) {
         if (text.length > 3000000) throw new Error("respuesta demasiado grande");
         return JSON.parse(text);
       });
+    }
+
+    function why(e) {
+      var m = e && e.message;
+      if (m === "429" || m === "bloqueo" || m === "espera" || m === "limite")
+        return "GeckoTerminal limitó las lecturas gratuitas";
+      return String(m || e).slice(0, 40);
     }
 
     function parseTrending(json) {
@@ -77,7 +102,7 @@ var Live = (function () {
       var p = pools[rec.pool];
       if (!p) {
         p = pools[rec.pool] = { pool: rec.pool, mint: rec.mint, sym: rec.sym, name: rec.name,
-          top10: null, mintRevoked: null, freezeRevoked: null, infoTried: 0, candles: {} };
+          top10: null, mintRevoked: null, freezeRevoked: null, infoNextAt: 0, candles: {} };
       }
       p.priceUsd = rec.priceUsd; p.reserveUsd = rec.reserveUsd; p.fdvUsd = rec.fdvUsd; p.h1 = rec.h1;
       return p;
@@ -120,29 +145,33 @@ var Live = (function () {
         watch = recs.slice(0, WATCH).map(function (r) { return r.pool; });
         if (!recs.length) notes.push("No hay pools de PumpSwap en tendencia ahora.");
       }).then(function () {
+        // Primero los datos de dueños: sin ellos el Filter descarta la moneda.
+        var t = opts.now();
+        var need = watch.map(function (a) { return pools[a]; })
+          .filter(function (p) { return p.mintRevoked === null && t >= p.infoNextAt; });
+        if (!need.length || countRecent() >= MAX_CALLS_PER_MIN - 1) return;
+        var p = need[0];
+        p.infoNextAt = t + INFO_RETRY_MS;
+        return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); })
+          .catch(function (e) { notes.push("Sin datos de dueños de " + p.sym + ": " + why(e) + "."); });
+      }).then(function () {
         var want = [];
         (priority || []).forEach(function (a) { if (pools[a] && want.indexOf(a) < 0) want.push(a); });
         var rest = watch.filter(function (a) { return want.indexOf(a) < 0; });
         // primero los que no tienen velas recientes
         rest.sort(function (a, b) { return lastTs(pools[a]) - lastTs(pools[b]); });
         rest.forEach(function (a) { want.push(a); });
-        var room = MAX_CALLS_PER_MIN - countRecent() - 1;
+        var room = MAX_CALLS_PER_MIN - countRecent();
         want = want.slice(0, Math.max(0, room));
+        var failed = 0;
         return want.reduce(function (pr, a) {
           return pr.then(function () {
+            if (opts.now() < backoffUntil) return;
             return get("/networks/solana/pools/" + a + "/ohlcv/minute?aggregate=1&limit=60&currency=usd")
               .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); })
-              .catch(function (e) { notes.push("Sin velas de un pool: " + e.message); });
+              .catch(function (e) { failed++; if (failed === 1) notes.push("Faltan velas de algún pool: " + why(e) + "."); });
           });
         }, Promise.resolve());
-      }).then(function () {
-        var need = watch.map(function (a) { return pools[a]; })
-          .filter(function (p) { return p.mintRevoked === null && p.infoTried < 3; });
-        if (!need.length || countRecent() >= MAX_CALLS_PER_MIN) return;
-        var p = need[0];
-        p.infoTried++;
-        return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); })
-          .catch(function (e) { notes.push("Sin datos de dueños: " + e.message); });
       }).then(function () {
         if (startTs === null) startTs = lastComplete;
         lastTickOk = opts.now();

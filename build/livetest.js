@@ -16,7 +16,8 @@ const fetch = (u) => { calls.push(u);
   if (u.includes('/info')) return resp({ data:{ attributes:{ holders:{ distribution_percentage:{ top_10:'21.82' } }, mint_authority:'no', freeze_authority:'no' } } });
   return resp({}, 404);
 };
-const L = Live.create({ fetch, now: () => now });
+const sleep = (ms) => { now += ms; return Promise.resolve(); };
+const L = Live.create({ fetch, now: () => now, sleep });
 (async () => {
   for (let m = 0; m < 4; m++) {
     const r = await L.tick([]);
@@ -25,10 +26,17 @@ const L = Live.create({ fetch, now: () => now });
     console.log('tick', m, 'calls/min', L.status().calls, 'tokens', d.tokens.map(t=>t.sym+':'+t.candles.length+':'+t.top10+':'+t.mintRevoked).join(' '), 'minutes', d.minutes, 'start', d.replayStart, 'eq', res.eqSeries.length, 'fills', res.fills.length, r.notes.join('|'));
     now += 60000;
   }
+  // pausas entre lecturas
+  const gaps=[]; let prev=null; const L4=Live.create({ fetch:(u)=>{ if(prev!==null) gaps.push(now-prev); prev=now; return fetch(u); }, now:()=>now, sleep }); await L4.tick([]); console.log('pausa minima ms', Math.min(...gaps), 'lecturas', gaps.length+1);
   console.log('urls ok:', calls.every(u => /^https:\/\/api\.geckoterminal\.com\/api\/v2\/networks\/solana\/[A-Za-z0-9_\/?=&.-]+$/.test(u)), calls.length);
   // límite por minuto
-  const L2 = Live.create({ fetch: (u)=> (u.includes('trending')? resp({data:[]}) : resp({},429)), now: () => now });
+  const L2 = Live.create({ fetch: (u)=> (u.includes('trending')? resp({data:[]}) : resp({},429)), now: () => now, sleep });
   await L2.tick([]); console.log('sin pools', JSON.stringify(L2.build()));
-  const L3 = Live.create({ fetch: () => resp({}, 429), now: () => now });
+  const L3 = Live.create({ fetch: () => resp({}, 429), now: () => now, sleep });
   await L3.tick([]).catch(e => console.log('429 ->', e.message, L3.status().backoffUntil > now));
+  // 429 sin CORS: el navegador solo dice "Failed to fetch"
+  let n5=0; const L5 = Live.create({ fetch: (u) => { n5++; if (u.includes('/info')) return Promise.reject(new TypeError('Failed to fetch')); return fetch(u); }, now: () => now, sleep });
+  const r5 = await L5.tick([]); console.log('bloqueo info ->', r5.notes.join('|'), 'pausa', L5.status().backoffUntil > now, 'lecturas', n5);
+  await L5.tick([]).catch(e => console.log('durante la pausa ->', e.message));
+  now += 200000; const r6 = await L5.tick([]); console.log('tras la pausa reintenta info', n5);
 })();
