@@ -1,0 +1,22 @@
+# Secretos y configuración local: nunca deben subirse
+.env
+.env.*
+*.pem
+*.key
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*~
+
+# Dependencias y temporales
+node_modules/
+__pycache__/
+*.log
+build/data_sub.json

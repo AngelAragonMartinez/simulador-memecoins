@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de memecoins en Solana</title>
+<meta name="claude:search" content="Mesa autónoma de 6 agentes que simula en pesos mexicanos el trading de memecoins de Solana con velas reales de GeckoTerminal, stop, trailing, reglas para asegurar ganancias y todas las comisiones de Bitso, Phantom, PumpSwap y la red Solana">
+<meta name="referrer" content="no-referrer">
+<style>
+:root {
+  --bg: #07090c; --panel: #0d1117; --panel2: #121821; --line: #1d2633; --ink: #d6dde6; --muted: #6f7d8c; --dim: #3a4654;
+  --green: #22c55e; --red: #f05252; --amber: #f5a524; --cyan: #38bdf8; --violet: #a78bfa; --slate: #94a3b8;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f4f6f8; --panel: #ffffff; --panel2: #eef1f4; --line: #d9dfe6; --ink: #111820; --muted: #5d6a78; --dim: #b4bec9;
+  --green: #12863f; --red: #d02c2c; --amber: #b86e00; --cyan: #0878b0; --violet: #6d4fd6; --slate: #56657a;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--mono); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 12px 12px 56px; }
+.up { color: var(--green); } .down { color: var(--red); } .muted { color: var(--muted); }
+.tag { display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--line); margin-left: 4px; white-space: nowrap; }
+.tag.general { color: var(--green); border-color: var(--green); } .tag.mixto { color: var(--amber); border-color: var(--amber); } .tag.sobreajuste { color: var(--red); border-color: var(--red); }
+tr.ref td { border-top: 1px dashed var(--line); color: var(--muted); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+.label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.num { font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; }
+
+/* Barra superior */
+.top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 6px 2px 12px; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; letter-spacing: 0.04em; font-size: 15px; }
+.brand span { color: var(--muted); font-weight: 400; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
+.pill.live i { background: var(--green); box-shadow: 0 0 0 0 var(--green); animation: pulse 1.6s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.6); } 100% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.modes button { min-height: 44px; padding: 0 14px; background: transparent; color: var(--muted); border: 0; cursor: pointer; }
+.modes button[aria-pressed="true"] { background: var(--panel2); color: var(--ink); }
+.statusline { color: var(--muted); font-size: 12px; padding: 8px 2px 0; }
+.statusline b { color: var(--ink); font-weight: 600; }
+.warn { border-left: 3px solid var(--amber); background: var(--panel); padding: 8px 10px; margin-top: 10px; font-size: 13px; }
+
+/* Rejillas (primero celular) */
+.grid { display: grid; gap: 10px; margin-top: 10px; }
+.g-kpi { grid-template-columns: 1fr 1fr; }
+.g-kpi .card:first-child, .g-kpi .card:last-child { grid-column: 1 / -1; }
+.g-main { grid-template-columns: 1fr; }
+.agents { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+@media (min-width: 700px) {
+  .g-kpi { grid-template-columns: 1.4fr 1fr 1fr 1.4fr; }
+  .g-kpi .card:first-child, .g-kpi .card:last-child { grid-column: auto; }
+  .agents { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 1000px) {
+  .agents { grid-template-columns: repeat(6, 1fr); }
+  .g-main { grid-template-columns: 1.6fr 1fr; }
+}
+.big { font-size: 30px; font-weight: 700; line-height: 1.1; margin-top: 4px; }
+.mid { font-size: 20px; font-weight: 700; margin-top: 4px; }
+.sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.counters { display: flex; gap: 12px; align-items: center; }
+.counters dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 13px; flex: 1; }
+.counters dt { color: var(--muted); }
+.counters dd { margin: 0; text-align: right; }
+
+.agent { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--c); border-radius: 6px; padding: 9px 10px; }
+.agent .h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.agent .nm { color: var(--c); font-weight: 700; }
+.agent .ct { font-size: 18px; font-weight: 700; }
+.agent .ds { color: var(--muted); font-size: 11.5px; margin-top: 3px; min-height: 2.8em; }
+
+/* Gráficas */
+.chead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab, .zb, .chip, .btn { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); border-radius: 6px; cursor: pointer; }
+.tab[aria-pressed="true"], .chip[aria-pressed="true"] { border-color: var(--ink); }
+.zb { min-width: 44px; padding: 0; }
+.cwrap { position: relative; }
+canvas.ch { width: 100%; display: block; touch-action: pan-y; cursor: crosshair; border-radius: 4px; }
+#priceCanvas { height: 300px; }
+#eqCanvas { height: 220px; }
+.tip { position: absolute; top: 6px; pointer-events: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.4; max-width: 230px; display: none; z-index: 2; }
+.tip div:first-child { color: var(--muted); }
+.hint { color: var(--muted); font-size: 11.5px; margin-top: 6px; }
+.replay { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.replay input[type=range] { flex: 1 1 200px; min-height: 44px; accent-color: var(--green); }
+.btn.primary { background: var(--green); color: #04140a; border-color: var(--green); font-weight: 700; }
+
+/* Bitácora */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.chip { font-size: 13px; }
+.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+.search { width: 100%; min-height: 44px; font-size: 16px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); margin-bottom: 8px; }
+#log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; font-size: 12.5px; }
+#log li { padding: 6px 2px; border-bottom: 1px dashed var(--line); display: grid; grid-template-columns: 44px 1fr; gap: 2px 8px; }
+#log .t { color: var(--muted); }
+#log .a { color: var(--c); font-weight: 700; }
+#log .m { grid-column: 2; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 400; }
+td.r, th.r { text-align: right; }
+.scroll { overflow-x: auto; }
+.addr { color: var(--muted); font-size: 11px; word-break: break-all; }
+.tag { font-size: 11px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 4px; white-space: nowrap; }
+
+.fs13{font-size:13px} .mb6{margin-bottom:6px} .mb8{margin-bottom:8px} .mt4{margin-top:4px} .mt6{margin-top:6px} .mt10{margin-top:10px} .mt14{margin-top:14px} .my14{margin:14px 0 6px}
+details { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+summary { min-height: 48px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 700; }
+details > div { padding: 0 12px 12px; }
+fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+legend { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; padding: 0; }
+.field { display: grid; grid-template-columns: 1fr 112px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.field small, .check small { display: block; color: var(--muted); font-size: 11.5px; }
+.field input { min-height: 44px; width: 100%; font-size: 16px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); text-align: right; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 4px 0; border-bottom: 1px dashed var(--line); cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: var(--green); flex: none; }
+ol, ul { padding-left: 18px; margin: 6px 0; }
+li { margin-bottom: 4px; }
+a { color: var(--cyan); }
+.foot { color: var(--muted); font-size: 11.5px; margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">MESA AUTÓNOMA <span>· 6 agentes · Solana</span></div>
+    <span class="pill" id="modePill"><i></i><span id="modeTxt">Repetición</span></span>
+    <div class="modes" role="group" aria-label="Fuente de precios">
+      <button type="button" id="mReplay" aria-pressed="true">Repetición</button>
+      <button type="button" id="mLive" aria-pressed="false">En vivo</button>
+    </div>
+  </div>
+  <div class="statusline" id="statusLine"></div>
+  <div class="warn" id="liveWarn" hidden></div>
+
+  <div class="grid g-kpi">
+    <div class="card">
+      <div class="label">Saldo si retiras a tu banco</div>
+      <div class="big num" id="kSaldo">–</div>
+      <div class="sub num" id="kSaldoSub">–</div>
+    </div>
+    <div class="card">
+      <div class="label">PnL</div>
+      <div class="mid num" id="kPnl">–</div>
+      <div class="sub num" id="kPnlSub">–</div>
+    </div>
+    <div class="card">
+      <div class="label">Capital inicial</div>
+      <div class="mid num" id="kCap">–</div>
+      <div class="sub num" id="kCapSub">–</div>
+    </div>
+    <div class="card">
+      <div class="label">Contadores</div>
+      <div class="mt6 counters">
+        <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Porcentaje de operaciones ganadoras">
+          <circle cx="32" cy="32" r="25" fill="none" stroke="var(--red)" stroke-opacity=".55" stroke-width="9"></circle>
+          <circle id="donut" cx="32" cy="32" r="25" fill="none" stroke="var(--green)" stroke-width="9" stroke-dasharray="0 999" transform="rotate(-90 32 32)"></circle>
+          <text id="donutTxt" x="32" y="36" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">–</text>
+        </svg>
+        <dl class="num">
+          <dt>Ganadas</dt><dd class="up" id="cW">0</dd>
+          <dt>Perdidas</dt><dd class="down" id="cL">0</dd>
+          <dt>Comisiones</dt><dd id="cFee">–</dd>
+          <dt>Slippage</dt><dd id="cSlip">–</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="agents" id="agents"></div>
+
+  <div class="grid g-main">
+    <div class="card">
+      <div class="chead">
+        <div class="label">Precio por minuto</div>
+        <div class="tabs" id="tokTabs" role="group" aria-label="Token"></div>
+      </div>
+      <div class="cwrap">
+        <canvas class="ch" id="priceCanvas" aria-label="Velas de 1 minuto del token elegido, con compras y ventas"></canvas>
+        <div class="tip" id="priceTip" role="status"></div>
+      </div>
+      <div class="replay">
+        <button type="button" class="zb" id="pzOut" aria-label="Alejar">−</button>
+        <button type="button" class="zb" id="pzIn" aria-label="Acercar">+</button>
+        <button type="button" class="btn" id="pzReset">Ver todo</button>
+        <span class="sub" id="tokInfo"></span>
+      </div>
+      <div class="hint">Arrastra de lado para moverte, pellizca o usa + y − para acercar, y toca una vela para ver su precio y la operación de ese minuto.</div>
+    </div>
+
+    <div class="card">
+      <div class="chead">
+        <div class="label">Curva de capital (MXN)</div>
+        <div class="tabs" role="group" aria-label="Ventana">
+          <button type="button" class="tab" data-win="60" aria-pressed="false">1H</button>
+          <button type="button" class="tab" data-win="120" aria-pressed="false">2H</button>
+          <button type="button" class="tab" data-win="0" aria-pressed="true">Todo</button>
+        </div>
+      </div>
+      <div class="cwrap">
+        <canvas class="ch" id="eqCanvas" aria-label="Saldo en pesos minuto a minuto; puntos verdes y rojos en cada venta"></canvas>
+        <div class="tip" id="eqTip" role="status"></div>
+      </div>
+      <div class="mt6 sub" id="ruleNote"></div>
+      <div class="replay" id="replayBox">
+        <button type="button" class="btn primary" id="play">Pausar</button>
+        <input type="range" id="cursor" min="0" max="0" value="0" aria-label="Minuto de la repetición">
+        <span class="num" id="clock">–</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g-main">
+    <div class="card">
+      <div class="mb8 label">Bitácora del Logger</div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrar por agente"></div>
+      <input class="search" id="q" type="search" placeholder="Buscar en la bitácora" aria-label="Buscar en la bitácora" maxlength="60">
+      <ul id="log"></ul>
+    </div>
+    <div class="card">
+      <div class="mb6 label">Posiciones abiertas</div>
+      <div id="openPos" class="fs13 sub"></div>
+      <div class="my14 label">Pools que vio el Scout</div>
+      <div class="scroll"><table><thead><tr><th>Token</th><th class="r">Vol. 1 h</th><th class="r">Top 10</th><th>Filtro</th></tr></thead><tbody id="tokBody"></tbody></table></div>
+      <div class="my14 label">Operaciones cerradas</div>
+      <div class="scroll"><table><thead><tr><th>Token</th><th>Hora</th><th class="r">Precio</th><th class="r">Neto</th></tr></thead><tbody id="trBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <details open id="lessons">
+    <summary>Por qué quedó en pérdida y qué aprendí</summary>
+    <div>
+      <p>La técnica sí ganó en las 3 horas de muestra, pero las comisiones se comieron todo y un poco más.</p>
+      <div class="scroll"><table><thead><tr><th>Causa, con 1,000 MXN</th><th class="r">MXN</th></tr></thead><tbody id="lsBreak"></tbody></table></div>
+      <p class="sub">Phantom y los pools cobran en cada compra y en cada venta. Con 22 operaciones de unos 5 dólares, eso pesa más que lo que ganó la técnica.</p>
+      <div class="mt14 label">Variantes probadas con los mismos datos</div>
+      <p class="sub">Muestra: las 3 horas del panel, 4 monedas. Prueba: las 5 horas anteriores de BEAT y JOB (de 1:09 a 6:08 de la mañana, hora UTC−6), que el bot nunca vio al ajustar. BEAT cayó 36% en ese tramo.</p>
+      <div class="scroll"><table><thead><tr><th>Variante</th><th class="r">Muestra 3 h</th><th class="r">Prueba 5 h</th></tr></thead><tbody id="lsVars"></tbody></table></div>
+      <p class="sub">Verde: queda arriba de no operar. Rojo: queda abajo. Entre paréntesis, el número de operaciones.</p>
+      <div class="mt14 label">Lo que tiene lógica general</div>
+      <ul>
+        <li>Menos comisión por swap ayuda siempre. Jupiter dice cobrar de 0% a 0.5% (<a href="https://docs.jup.ag/user-docs/trade/swap/fees" target="_blank" rel="noopener noreferrer">documentación de Jupiter</a>), contra 0.85% supuesto de Phantom.</li>
+        <li>Compras más chicas pierden menos cuando la técnica no tiene ventaja, y más grandes pierden más. En las dos pruebas pasó igual.</li>
+        <li>Perseguir la moneda con más volumen es peligroso: en la prueba, BEAT tenía mucho volumen porque se estaba desplomando y el bot compró 4 veces.</li>
+      </ul>
+      <div class="mt10 label">Lo que solo funcionó por suerte</div>
+      <ul>
+        <li>El stop de −15% fue el mejor en la muestra (+70 MXN) porque BRUME subió unas 5 veces. En la prueba fue de los peores. Eso es sobreajuste.</li>
+        <li>Las 4 monedas se eligieron porque estaban en tendencia al final, así que la muestra ya venía con suerte.</li>
+      </ul>
+      <p><strong>Conclusión honesta:</strong> ninguna variante le ganó a no operar en las dos pruebas. La prudente es la más estable: en las dos pierde poco, casi solo el costo de entrar y salir. 8 horas de 4 monedas son pocos datos para confiar en cualquier técnica.</p>
+      <button type="button" class="btn" id="usePrudent">Probar la variante prudente en el panel</button>
+      <p class="sub">Cambia los controles de abajo y recalcula todo. "Volver a los valores iniciales" regresa a como el video.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Reglas y capital</summary>
+    <div>
+      <p class="sub">Cambia un valor y todo se recalcula. Las reglas de saldo son para el error del video: el bot duplicó y siguió operando hasta volver al inicio.</p>
+      <div id="controls"></div>
+      <button type="button" class="btn" id="reset">Volver a los valores iniciales</button>
+    </div>
+  </details>
+
+  <details>
+    <summary>El camino del dinero</summary>
+    <div>
+      <div class="mt4 label">De tu banco a Phantom</div><ol id="rampIn"></ol>
+      <div class="mt10 label">De Phantom a tu banco</div><ol id="rampOut"></ol>
+      <p class="sub">Comprar SOL directo con pesos en Bitso es el camino con menos pasos. Pasar por dólares o USDC agrega otra comisión de cambio.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Comisiones y fuentes</summary>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Concepto</th><th>Valor</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>SPEI a Bitso y de regreso (<a href="https://bitso.com/mx/fees/transactions" target="_blank" rel="noopener noreferrer">Bitso</a>, 12 dic 2026)</td><td>Sin costo</td><td class="up">Verificado</td></tr>
+          <tr><td>Comprar y vender SOL con pesos, taker nivel inicial (<a href="https://bitso.com/fees" target="_blank" rel="noopener noreferrer">Bitso</a>, 13 dic 2026)</td><td>0.78% cada vez</td><td class="up">Verificado</td></tr>
+          <tr><td>Precio SOL en pesos, compra y venta (<a href="https://api.bitso.com/v3/ticker/" target="_blank" rel="noopener noreferrer">Bitso</a>, 13 dic 2026 9:11)</td><td>1,142.30 y 1,141.48</td><td class="up">Verificado</td></tr>
+          <tr><td>SOL en dólares y dólar en pesos (misma fuente)</td><td>57.59 y 19.83</td><td class="up">Verificado</td></tr>
+          <tr><td>Retiro de SOL a Phantom (<a href="https://bitso.com/mx/fees/transactions" target="_blank" rel="noopener noreferrer">Bitso</a>)</td><td>0.00078 SOL</td><td class="up">Verificado</td></tr>
+          <tr><td>Comisión de Phantom por swap (<a href="https://help.phantom.com/hc/en-us/articles/6048249796243-Swap-tokens-in-Phantom" target="_blank" rel="noopener noreferrer">Phantom</a>). Dice que aplica "en algunos pares" sin decir cuáles. En el celular hay 1.5% en ciertos swaps "sin gas" de más de 15 USD, que no uso.</td><td>0.85%</td><td class="down">Supuesto</td></tr>
+          <tr><td>Comisión de Jupiter por swap (<a href="https://docs.jup.ag/user-docs/trade/swap/fees" target="_blank" rel="noopener noreferrer">Jupiter</a>). Modo Ultra de 0% a 0.5%, más alto en monedas volátiles; modo Manual 0% de Jupiter. Usa solo jup.ag: hay muchas copias falsas para robar carteras.</td><td>0.5% (peor caso)</td><td class="up">Verificado</td></tr>
+          <tr><td>Comisión del pool PumpSwap según el valor de la moneda (<a href="https://www.pump.fun/docs/fees" target="_blank" rel="noopener noreferrer">pump.fun</a>, versión del 7 dic 2026)</td><td>1.25% a 0.30%</td><td class="up">Verificado</td></tr>
+          <tr><td>Comisión base de Solana (<a href="https://solana.com/docs/core/fees/fee-structure" target="_blank" rel="noopener noreferrer">Solana</a>)</td><td>0.000005 SOL</td><td class="up">Verificado</td></tr>
+          <tr><td>Comisión de prioridad (opcional y variable según Solana)</td><td>0.0001 SOL</td><td class="down">Supuesto</td></tr>
+          <tr><td>Depósito por cuenta de cada token, se recupera al cerrarla</td><td>0.00203928 SOL</td><td class="down">Supuesto</td></tr>
+          <tr><td>Slippage extra, además del impacto por la liquidez del pool</td><td>0.5% por lado</td><td class="down">Supuesto</td></tr>
+          <tr><td>Velas, volumen, liquidez y dueños (<a href="https://www.geckoterminal.com/solana/pools" target="_blank" rel="noopener noreferrer">GeckoTerminal</a>, datos públicos)</td><td>4 pools en la repetición</td><td class="up">Verificado</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Seguridad y por qué la realidad sería peor</summary>
+    <div>
+      <ul>
+        <li>Dinero ficticio. No hay cartera, claves, inicio de sesión ni botones de compra.</li>
+        <li>Los nombres de los tokens se muestran solo como texto y ninguna IA los lee para decidir. Un nombre con instrucciones escondidas no puede hacer nada. Los seis agentes son reglas fijas de código, no IAs.</li>
+        <li>En vivo, la página solo lee la API pública de GeckoTerminal, sin clave, sin cookies y sin enviar datos tuyos, y valida cada número antes de usarlo.</li>
+        <li>Los stops se venden justo al precio del stop. En la realidad se ejecutan tarde y casi siempre más abajo.</li>
+        <li>No cuenta rugs, tokens que no se pueden vender, bots que se adelantan a tu orden ni transacciones fallidas.</li>
+        <li>Supongo que la liquidez está quemada porque son pools canónicos de PumpSwap, como el bot del video.</li>
+        <li>Con 1,000 pesos cada operación es de unos 5 dólares, así que las comisiones fijas pesan mucho.</li>
+        <li>La mayoría de las memecoins pierden casi todo su valor. Nunca compartas tu frase de recuperación de Phantom.</li>
+      </ul>
+    </div>
+  </details>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+{
+/*__ENGINE__*/
+/*__LIVE__*/
+const REPLAY = /*__DATA__*/;
+const LESSONS = /*__LESSONS__*/;
+const TARGET = "claude"; // la compilación para GitHub Pages lo cambia a "web"
+
+const DEFAULTS = {
+  capitalMxn: 1000, sizePct: 10, hardStopPct: 8, trailActPct: 15, trailPct: 10, cooldownMin: 0, maxOpen: 5,
+  minVol1h: 40000, top10On: false, top10Max: 25,
+  goalOn: true, goalPct: 100, giveBackOn: true, giveBackPct: 50, giveBackMinGainPct: 10, maxLossOn: true, maxLossPct: 30, trendOn: false,
+  phantomOn: true, phantomPct: 0.85, slipPct: 0.5, priorityFeeSol: 0.0001, rentRecover: true, bitsoTakerPct: 0.78,
+  solMxnAsk: 1142.30, solMxnBid: 1141.48, solUsd: 57.59, usdMxn: 19.83, bitsoSolWithdraw: 0.00078, speiOutMxn: 0, baseFeeSol: 0.000005, rentSol: 0.00203928
+};
+const GROUPS = [
+  { title: "Tu dinero", items: [{ k: "capitalMxn", label: "Capital inicial", unit: "MXN", step: 100, min: 100 }] },
+  { title: "Reglas de saldo", items: [
+    { k: "goalOn", label: "Parar al llegar a la meta", check: true },
+    { k: "goalPct", label: "Meta de ganancia", unit: "%", step: 1, min: 1, help: "100% es duplicar. Al llegar vende todo y deja de operar." },
+    { k: "giveBackOn", label: "Parar si devuelve parte de lo ganado", check: true },
+    { k: "giveBackPct", label: "Ganancia que aceptas devolver", unit: "%", step: 5, min: 1, help: "Con 50%, si llegaste a +40% y bajas a +20%, se detiene." },
+    { k: "giveBackMinGainPct", label: "Solo cuenta después de ganar", unit: "%", step: 1, min: 0 },
+    { k: "maxLossOn", label: "Parar si pierde demasiado", check: true },
+    { k: "maxLossPct", label: "Pérdida máxima", unit: "%", step: 5, min: 1 }
+  ]},
+  { title: "Executor y Risk", items: [
+    { k: "sizePct", label: "Tamaño de cada compra", unit: "%", step: 1, min: 1 },
+    { k: "hardStopPct", label: "Stop duro", unit: "%", step: 1, min: 1 },
+    { k: "trailActPct", label: "Activar trailing al subir", unit: "%", step: 1, min: 1 },
+    { k: "trailPct", label: "Trailing bajo el máximo", unit: "%", step: 1, min: 1 },
+    { k: "cooldownMin", label: "Espera para recomprar", unit: "min", step: 1, min: 0, help: "El video no esperaba." },
+    { k: "maxOpen", label: "Posiciones a la vez", unit: "máx", step: 1, min: 1 }
+  ]},
+  { title: "Filter", items: [
+    { k: "minVol1h", label: "Volumen mínimo en 1 hora", unit: "USD", step: 5000, min: 0 },
+    { k: "top10On", label: "Descartar si 10 dueños concentran mucho", check: true, help: "En el video aparecía como no aplicado." },
+    { k: "top10Max", label: "Máximo de los 10 mayores dueños", unit: "%", step: 1, min: 1 },
+    { k: "trendOn", label: "Comprar solo si subió en la última hora", check: true, help: "Evita comprar una moneda que se está desplomando." }
+  ]},
+  { title: "Comisiones", items: [
+    { k: "phantomOn", label: "Cobrar la comisión del swap", check: true },
+    { k: "phantomPct", label: "Comisión del swap", unit: "%", step: 0.05, min: 0, help: "Phantom 0.85% (supuesto). Jupiter hasta 0.5%." },
+    { k: "slipPct", label: "Slippage extra por lado", unit: "%", step: 0.1, min: 0 },
+    { k: "priorityFeeSol", label: "Comisión de prioridad", unit: "SOL", step: 0.00005, min: 0 },
+    { k: "bitsoTakerPct", label: "Comisión de Bitso", unit: "%", step: 0.01, min: 0 },
+    { k: "rentRecover", label: "Recuperar el depósito de las cuentas de token", check: true }
+  ]}
+];
+const AGENTS = [
+  { k: "scout", name: "Scout", c: "var(--cyan)", unit: "pools vistos" },
+  { k: "filter", name: "Filter", c: "var(--amber)", unit: "aprobados" },
+  { k: "analyst", name: "Analyst", c: "var(--violet)", unit: "rankings" },
+  { k: "executor", name: "Executor", c: "var(--green)", unit: "órdenes" },
+  { k: "risk", name: "Risk", c: "var(--red)", unit: "alertas" },
+  { k: "logger", name: "Logger", c: "var(--slate)", unit: "entradas" }
+];
+const AG = {}; AGENTS.forEach(a => { AG[a.k] = a; });
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = String(text);
+  return e;
+}
+const nf2 = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nf0 = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 });
+const mxn = v => nf2.format(v) + " MXN";
+const usd = v => "US$" + nf2.format(v);
+const sgn = (v, f) => (v >= 0 ? "+" : "−") + f(Math.abs(v));
+const pct = v => sgn(v, x => x.toFixed(2)) + "%";
+const pxf = v => (v === null || v === undefined || !isFinite(v)) ? "–" : "$" + Number(v).toPrecision(5);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let params = Object.assign({}, DEFAULTS);
+let mode = "replay";
+let DATA = REPLAY, toks = [], res = null, resNo = null;
+let cur = 0;               // minuto absoluto que se muestra
+let selTok = 0, agentFilter = "all", query = "";
+let playing = null, liveTimer = null, live = null, liveBusy = false;
+
+function clockOf(idx, withSec) {
+  const d = new Date((DATA.firstTs + idx * DATA.step - 6 * 3600) * 1000);
+  return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+}
+const lastIdx = () => DATA.minutes - 1;
+const k = i => i - DATA.replayStart;         // índice dentro de la simulación
+function mxnOf(r, eqUsd) { return Engine.offRamp(r.params, eqUsd / r.params.solUsd).mxn; }
+
+/* ---------- Gráfica con velas o línea, táctil ---------- */
+function Chart(canvas, tip, cfg) {
+  const st = { x0: 0, x1: 10, n: 0, follow: true, sel: -1, ptrs: new Map(), drag: null, pinch: null };
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function dims() {
+    const r = canvas.getBoundingClientRect();
+    return { W: Math.max(200, r.width), H: Math.max(120, r.height), L: 6, R: 64, T: 8, B: 22 };
+  }
+  function clamp() {
+    const n = st.n, minSpan = Math.min(12, Math.max(2, n));
+    let span = Math.max(minSpan, Math.min(st.x1 - st.x0, n + 4));
+    let x0 = st.x0, x1 = x0 + span;
+    if (x1 > n + 1) { x1 = n + 1; x0 = x1 - span; }
+    if (x0 < cfg.minX() - 1) { x0 = cfg.minX() - 1; x1 = x0 + span; }
+    st.x0 = x0; st.x1 = x1;
+  }
+  function setWindow(from, to) { st.x0 = from - 0.5; st.x1 = to + 0.5; st.follow = to >= st.n - 1; clamp(); draw(); }
+  function idxAt(px) {
+    const d = dims();
+    return Math.round(st.x0 + (px - d.L) / (d.W - d.L - d.R) * (st.x1 - st.x0) - 0.5);
+  }
+  function draw() {
+    const d = dims(), dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(d.W * dpr); canvas.height = Math.round(d.H * dpr);
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, d.W, d.H);
+    const pw = d.W - d.L - d.R, ph = d.H - d.T - d.B;
+    const X = i => d.L + (i + 0.5 - st.x0) / (st.x1 - st.x0) * pw;
+    const i0 = Math.max(cfg.minX(), Math.floor(st.x0)), i1 = Math.min(st.n - 1, Math.ceil(st.x1));
+    let lo = Infinity, hi = -Infinity;
+    for (let i = i0; i <= i1; i++) { const r = cfg.range(i); if (r) { lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); } }
+    (cfg.refs ? cfg.refs() : []).forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
+    if (!isFinite(lo)) { g.fillStyle = css("--muted"); g.font = "12px " + css("--mono"); g.fillText("Sin datos todavía", d.L + 8, d.T + 20); return; }
+    const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.01 || 1;
+    lo -= pad; hi += pad;
+    const Y = v => d.T + (hi - v) / (hi - lo) * ph;
+    g.font = "11px " + css("--mono");
+    g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
+    for (let q = 0; q <= 4; q++) {
+      const v = lo + (hi - lo) * q / 4, y = Math.round(Y(v)) + 0.5;
+      g.beginPath(); g.moveTo(d.L, y); g.lineTo(d.L + pw, y); g.stroke();
+      g.fillText(cfg.yFmt(v), d.L + pw + 6, y + 4);
+    }
+    const nT = Math.max(2, Math.floor(pw / 80));
+    for (let q = 0; q <= nT; q++) {
+      const i = Math.round(st.x0 + (st.x1 - st.x0) * q / nT);
+      if (i < 0 || i >= DATA.minutes) continue;
+      const tx = clockOf(i), w = g.measureText(tx).width;
+      g.fillText(tx, Math.min(d.L + pw - w, Math.max(d.L, X(i) - w / 2)), d.H - 6);
+    }
+    // zona de calentamiento (primera hora: solo mide volumen)
+    if (cfg.warm) {
+      const wx = X(DATA.replayStart - 0.5);
+      if (wx > d.L) { g.fillStyle = css("--panel2"); g.fillRect(d.L, d.T, Math.min(pw, wx - d.L), ph); }
+    }
+    g.save(); g.beginPath(); g.rect(d.L, d.T, pw, ph); g.clip();
+    cfg.paint(g, { X, Y, i0, i1, bw: pw / (st.x1 - st.x0), css });
+    if (st.sel >= 0) {
+      g.strokeStyle = css("--muted"); g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(Math.round(X(st.sel)) + 0.5, d.T); g.lineTo(Math.round(X(st.sel)) + 0.5, d.T + ph); g.stroke();
+      g.setLineDash([]);
+    }
+    g.restore();
+    placeTip(X);
+  }
+  function placeTip(X) {
+    if (st.sel < 0) { tip.style.display = "none"; return; }
+    const lines = cfg.tip(st.sel);
+    if (!lines) { tip.style.display = "none"; return; }
+    tip.textContent = "";
+    lines.forEach(l => { const r = el("div", l.cls || null, l.t); tip.appendChild(r); });
+    tip.style.display = "block";
+    const d = dims(), x = X(st.sel), w = tip.offsetWidth || 180;
+    tip.style.left = (x > d.W / 2 ? Math.max(4, x - w - 12) : Math.min(d.W - w - 4, x + 12)) + "px";
+  }
+  function select(i) { st.sel = Math.max(cfg.minX(), Math.min(st.n - 1, i)); draw(); }
+  function zoom(f, cx) {
+    const d = dims();
+    const c = cx === undefined ? (st.x0 + st.x1) / 2 : st.x0 + (cx - d.L) / (d.W - d.L - d.R) * (st.x1 - st.x0);
+    st.x0 = c - (c - st.x0) * f; st.x1 = c + (st.x1 - c) * f;
+    st.follow = st.x1 >= st.n - 0.5; clamp(); draw();
+  }
+  function localX(e) { return e.clientX - canvas.getBoundingClientRect().left; }
+  canvas.addEventListener("pointerdown", e => {
+    st.ptrs.set(e.pointerId, localX(e));
+    if (st.ptrs.size === 1) st.drag = { x: localX(e), x0: st.x0, x1: st.x1, moved: false };
+    if (st.ptrs.size === 2) {
+      const xs = [...st.ptrs.values()];
+      st.pinch = { dist: Math.abs(xs[0] - xs[1]) || 1, x0: st.x0, x1: st.x1, mid: (xs[0] + xs[1]) / 2 };
+      st.drag = null;
+    }
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!st.ptrs.has(e.pointerId)) { if (e.pointerType === "mouse") select(idxAt(localX(e))); return; }
+    st.ptrs.set(e.pointerId, localX(e));
+    const d = dims(), pw = d.W - d.L - d.R;
+    if (st.pinch && st.ptrs.size >= 2) {
+      const xs = [...st.ptrs.values()];
+      const f = st.pinch.dist / (Math.abs(xs[0] - xs[1]) || 1);
+      const c = st.pinch.x0 + (st.pinch.mid - d.L) / pw * (st.pinch.x1 - st.pinch.x0);
+      st.x0 = c - (c - st.pinch.x0) * f; st.x1 = c + (st.pinch.x1 - c) * f;
+      st.follow = false; clamp(); draw();
+    } else if (st.drag) {
+      const dx = localX(e) - st.drag.x;
+      if (Math.abs(dx) > 6) st.drag.moved = true;
+      if (st.drag.moved) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        const di = dx / pw * (st.drag.x1 - st.drag.x0);
+        st.x0 = st.drag.x0 - di; st.x1 = st.drag.x1 - di;
+        st.follow = st.x1 >= st.n - 0.5; clamp(); draw();
+      }
+    }
+  });
+  function up(e) {
+    const tap = st.drag && !st.drag.moved && st.ptrs.size === 1 && e.type === "pointerup";
+    if (tap) select(idxAt(localX(e)));
+    st.ptrs.delete(e.pointerId);
+    if (st.ptrs.size < 2) st.pinch = null;
+    if (!st.ptrs.size) st.drag = null;
+  }
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !st.ptrs.size) { st.sel = -1; draw(); } });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, localX(e)); }, { passive: false });
+  canvas.tabIndex = 0;
+  canvas.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") { select((st.sel < 0 ? st.n - 1 : st.sel) - 1); e.preventDefault(); }
+    if (e.key === "ArrowRight") { select((st.sel < 0 ? st.n - 1 : st.sel) + 1); e.preventDefault(); }
+  });
+  new ResizeObserver(() => draw()).observe(canvas);
+  return {
+    setN(n) {
+      const span = st.x1 - st.x0, grew = n !== st.n;
+      st.n = n;
+      if (st.follow && grew) { st.x1 = n + 0.5; st.x0 = st.x1 - span; }
+      if (st.sel >= n) st.sel = -1;
+      clamp();
+    },
+    draw, zoom, setWindow, reset() { st.sel = -1; setWindow(cfg.minX(), st.n - 1); },
+    state: st
+  };
+}
+
+/* ---------- Datos que pintan las gráficas ---------- */
+function fillsAt(i, sym) { return res.fills.filter(f => f.i === i && (!sym || f.sym === sym)); }
+
+const priceChart = Chart($("priceCanvas"), $("priceTip"), {
+  minX: () => 0, warm: true,
+  range(i) { const T = toks[selTok]; const c = T && i <= cur && T.candle[i]; return c ? [c.l, c.h] : null; },
+  yFmt: v => Number(v).toPrecision(4),
+  paint(g, s) {
+    const T = toks[selTok]; if (!T) return;
+    const w = Math.max(1, s.bw * 0.68);
+    for (let i = s.i0; i <= Math.min(s.i1, cur); i++) {
+      const c = T.candle[i]; if (!c) continue;
+      const col = c.c >= c.o ? s.css("--green") : s.css("--red");
+      const x = s.X(i);
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(Math.round(x) + 0.5, s.Y(c.h)); g.lineTo(Math.round(x) + 0.5, s.Y(c.l)); g.stroke();
+      const yo = s.Y(c.o), yc = s.Y(c.c);
+      g.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yc - yo)));
+    }
+    res.fills.forEach(f => {
+      if (f.sym !== T.meta.sym || f.i > cur || f.i < s.i0 || f.i > s.i1) return;
+      const x = s.X(f.i), y = s.Y(f.price), buy = f.side === "buy";
+      g.fillStyle = buy ? s.css("--green") : s.css("--red");
+      g.strokeStyle = s.css("--bg"); g.lineWidth = 1.5;
+      g.beginPath();
+      if (buy) { g.moveTo(x, y + 4); g.lineTo(x - 6, y + 14); g.lineTo(x + 6, y + 14); }
+      else { g.moveTo(x, y - 4); g.lineTo(x - 6, y - 14); g.lineTo(x + 6, y - 14); }
+      g.closePath(); g.fill(); g.stroke();
+    });
+  },
+  tip(i) {
+    const T = toks[selTok]; if (!T || i > cur) return null;
+    const c = T.candle[i];
+    const out = [{ t: clockOf(i) + " · " + T.meta.sym }];
+    if (!c) out.push({ t: "Sin operaciones en este minuto" });
+    else {
+      out.push({ t: "Abre " + pxf(c.o) + "  Cierra " + pxf(c.c) });
+      out.push({ t: "Máx " + pxf(c.h) + "  Mín " + pxf(c.l) });
+      out.push({ t: "Volumen US$" + nf0.format(c.v) + " · 1 h US$" + nf0.format(T.vol1h[i]) });
+      out.push({ t: sgn((c.c / c.o - 1) * 100, x => x.toFixed(2)) + "% en el minuto", cls: c.c >= c.o ? "up" : "down" });
+    }
+    if (i < DATA.replayStart) out.push({ t: "Antes de empezar: solo se mide el volumen" });
+    fillsAt(i, T.meta.sym).forEach(f => out.push(f.side === "buy"
+      ? { t: "Compra " + usd(f.usd) + " a " + pxf(f.price), cls: "up" }
+      : { t: "Venta a " + pxf(f.price) + ", neto " + sgn(f.pnl * res.params.usdMxn, nf2.format) + " MXN", cls: f.pnl >= 0 ? "up" : "down" }));
+    return out;
+  }
+});
+
+function eqMxn(r, i) { const j = k(i); return j >= 0 && j < r.eqSeries.length ? mxnOf(r, r.eqSeries[j]) : null; }
+const eqChart = Chart($("eqCanvas"), $("eqTip"), {
+  minX: () => DATA.replayStart,
+  range(i) {
+    if (i > cur) return null;
+    const a = eqMxn(res, i), b = eqMxn(resNo, i);
+    if (a === null) return null;
+    return [Math.min(a, b), Math.max(a, b)];
+  },
+  refs: () => [res.params.capitalMxn],
+  yFmt: v => nf0.format(v),
+  paint(g, s) {
+    const base = res.params.capitalMxn;
+    g.strokeStyle = s.css("--muted"); g.setLineDash([4, 4]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, s.Y(base)); g.lineTo(5000, s.Y(base)); g.stroke(); g.setLineDash([]);
+    const line = (r, col, wd) => {
+      g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let first = true;
+      for (let i = Math.max(s.i0, DATA.replayStart); i <= Math.min(s.i1, cur); i++) {
+        const v = eqMxn(r, i); if (v === null) continue;
+        if (first) { g.moveTo(s.X(i), s.Y(v)); first = false; } else g.lineTo(s.X(i), s.Y(v));
+      }
+      g.stroke();
+    };
+    line(resNo, s.css("--dim"), 1.5);
+    line(res, s.css("--cyan"), 2);
+    res.trades.forEach(t => {
+      if (t.iOut > cur || t.iOut < s.i0 || t.iOut > s.i1) return;
+      const v = eqMxn(res, t.iOut); if (v === null) return;
+      g.fillStyle = t.pnlUsd >= 0 ? s.css("--green") : s.css("--red");
+      g.beginPath(); g.arc(s.X(t.iOut), s.Y(v), 3.5, 0, Math.PI * 2); g.fill();
+    });
+  },
+  tip(i) {
+    if (i > cur || i < DATA.replayStart) return null;
+    const a = eqMxn(res, i), b = eqMxn(resNo, i);
+    const out = [{ t: clockOf(i) }, { t: "Con reglas " + mxn(a), cls: a >= res.params.capitalMxn ? "up" : "down" }];
+    if (Math.abs(a - b) > 0.005) out.push({ t: "Sin reglas " + mxn(b) });
+    res.trades.filter(t => t.iOut === i).forEach(t => out.push({ t: "Vende " + t.sym + ": " + sgn(t.pnlUsd * res.params.usdMxn, nf2.format) + " MXN", cls: t.pnlUsd >= 0 ? "up" : "down" }));
+    res.fills.filter(f => f.i === i && f.side === "buy").forEach(f => out.push({ t: "Compra " + f.sym + " por " + usd(f.usd) }));
+    if (res.halted && res.halted.i === i) out.push({ t: "Regla de saldo: deja de operar" });
+    return out;
+  }
+});
+
+/* ---------- Controles ---------- */
+function buildControls() {
+  const box = $("controls"); box.textContent = "";
+  GROUPS.forEach(gp => {
+    const fs = el("fieldset"); fs.appendChild(el("legend", null, gp.title));
+    gp.items.forEach(it => {
+      const id = "in_" + it.k;
+      if (it.check) {
+        const lab = el("label", "check");
+        const inp = el("input"); inp.type = "checkbox"; inp.id = id; inp.checked = !!params[it.k];
+        inp.addEventListener("change", () => { params[it.k] = inp.checked; recompute(); });
+        const sp = el("span", null, it.label); if (it.help) sp.appendChild(el("small", null, it.help));
+        lab.appendChild(inp); lab.appendChild(sp); fs.appendChild(lab);
+      } else {
+        const row = el("div", "field");
+        const lab = el("label", null, it.label + " (" + it.unit + ")"); lab.htmlFor = id;
+        if (it.help) lab.appendChild(el("small", null, it.help));
+        const inp = el("input"); inp.type = "number"; inp.id = id; inp.inputMode = "decimal";
+        inp.step = String(it.step); inp.min = String(it.min); inp.value = String(params[it.k]);
+        inp.addEventListener("input", () => { const v = parseFloat(inp.value); if (isFinite(v) && v >= it.min) { params[it.k] = v; recompute(); } });
+        row.appendChild(lab); row.appendChild(inp); fs.appendChild(row);
+      }
+    });
+    box.appendChild(fs);
+  });
+}
+function buildChips() {
+  const box = $("chips"); box.textContent = "";
+  [{ k: "all", name: "Todos", c: "var(--ink)" }].concat(AGENTS).forEach(a => {
+    const b = el("button", "chip"); b.type = "button"; b.style.setProperty("--c", a.c);
+    b.appendChild(el("i")); b.appendChild(document.createTextNode(a.name));
+    b.setAttribute("aria-pressed", String(agentFilter === a.k));
+    b.addEventListener("click", () => { agentFilter = a.k; buildChips(); renderLog(); });
+    box.appendChild(b);
+  });
+}
+function buildTabs() {
+  const box = $("tokTabs"); box.textContent = "";
+  if (selTok >= toks.length) selTok = 0;
+  toks.forEach((T, ti) => {
+    const b = el("button", "tab", T.meta.sym); b.type = "button";
+    b.setAttribute("aria-pressed", String(ti === selTok));
+    b.addEventListener("click", () => { selTok = ti; buildTabs(); priceChart.state.sel = -1; renderPriceInfo(); priceChart.draw(); });
+    box.appendChild(b);
+  });
+}
+
+/* ---------- Cálculo y pintado ---------- */
+function recompute() {
+  toks = Engine.prepare(DATA);
+  res = Engine.run(DATA, params, true);
+  resNo = Engine.run(DATA, params, false);
+  priceChart.setN(DATA.minutes); eqChart.setN(DATA.minutes);
+  const s = $("cursor");
+  s.min = String(DATA.replayStart); s.max = String(lastIdx());
+  if (mode === "live" || cur > lastIdx() || cur < DATA.replayStart) cur = lastIdx();
+  s.value = String(cur);
+  buildTabs();
+  renderAll();
+}
+function renderAll() {
+  renderKpis(); renderAgents(); renderPriceInfo(); priceChart.draw(); eqChart.draw();
+  renderLog(); renderSide(); renderRamp(); renderStatus();
+}
+const snap = () => res.snaps[Math.max(0, Math.min(res.snaps.length - 1, k(cur)))];
+
+function renderKpis() {
+  const P = res.params, j = Math.max(0, Math.min(res.eqSeries.length - 1, k(cur)));
+  const eq = res.eqSeries.length ? res.eqSeries[j] : res.startEqUsd;
+  const m = mxnOf(res, eq), d = m - P.capitalMxn;
+  $("kSaldo").textContent = mxn(m);
+  $("kSaldoSub").textContent = "En Phantom " + usd(eq) + " · sin reglas " + mxn(resNo.eqSeries.length ? mxnOf(resNo, resNo.eqSeries[j]) : m);
+  const pe = $("kPnl"); pe.textContent = sgn(d, nf2.format) + " MXN"; pe.className = "mid num " + (d >= 0 ? "up" : "down");
+  $("kPnlSub").textContent = pct(d / P.capitalMxn * 100) + " · " + (mode === "live" ? "desde que abriste el modo en vivo" : "en la repetición");
+  $("kCap").textContent = mxn(P.capitalMxn);
+  $("kCapSub").textContent = "Solo entrar y salir: " + mxn(res.exitNoTrade.mxn);
+  const tr = res.trades.filter(t => t.iOut <= cur), w = tr.filter(t => t.pnlUsd > 0).length, l = tr.length - w;
+  const C = 2 * Math.PI * 25, rate = tr.length ? w / tr.length : 0;
+  $("donut").setAttribute("stroke-dasharray", (C * rate).toFixed(2) + " " + C.toFixed(2));
+  $("donutTxt").textContent = tr.length ? Math.round(rate * 100) + "%" : "–";
+  $("cW").textContent = w; $("cL").textContent = l;
+  const f = snap() ? snap().fees : { phantomUsd: 0, protoUsd: 0, networkUsd: 0, slipUsd: 0 };
+  $("cFee").textContent = nf2.format((f.phantomUsd + f.protoUsd + f.networkUsd) * P.usdMxn) + " MXN";
+  $("cSlip").textContent = nf2.format(f.slipUsd * P.usdMxn) + " MXN";
+  const note = $("ruleNote");
+  if (res.halted && res.halted.i <= cur) note.textContent = "Regla activada a las " + clockOf(res.halted.i) + ": " + res.halted.reason;
+  else if (mode === "replay" && !res.halted) note.textContent = "Línea azul con reglas de saldo, gris sin ellas. En esta repetición ninguna regla se activó; baja la meta a 2% en Reglas para verla actuar.";
+  else note.textContent = "Línea azul con reglas de saldo, gris sin ellas. Puntos verdes y rojos: ventas con ganancia o pérdida.";
+}
+function renderAgents() {
+  const box = $("agents"); box.textContent = "";
+  const s = snap(), c = s ? s.counts : { scout: 0, filter: 0, filterPass: 0, analyst: 0, executor: 0, risk: 0, logger: 0 };
+  const lastMsg = {};
+  for (const e of res.log) if (e.i <= cur) lastMsg[e.agent] = e.msg;
+  const val = { scout: c.scout, filter: c.filterPass, analyst: c.analyst, executor: c.executor, risk: c.risk, logger: c.logger };
+  AGENTS.forEach(a => {
+    const card = el("div", "agent"); card.style.setProperty("--c", a.c);
+    const h = el("div", "h"); h.appendChild(el("span", "nm", a.name)); h.appendChild(el("span", "ct num", nf0.format(val[a.k])));
+    card.appendChild(h);
+    card.appendChild(el("div", "ds", (a.k === "filter" ? "de " + nf0.format(c.filter) + " revisiones. " : a.unit + ". ") + (lastMsg[a.k] ? lastMsg[a.k].slice(0, 90) : "Esperando.")));
+    box.appendChild(card);
+  });
+}
+function renderPriceInfo() {
+  const T = toks[selTok];
+  if (!T) { $("tokInfo").textContent = ""; return; }
+  const n = res.fills.filter(f => f.sym === T.meta.sym && f.i <= cur).length;
+  $("tokInfo").textContent = T.meta.name ? T.meta.name.slice(0, 24) + " · " + n + " órdenes" : n + " órdenes";
+}
+function renderLog() {
+  const box = $("log"); box.textContent = "";
+  const q = query.trim().toLowerCase();
+  const rows = res.log.filter(e => e.i <= cur && (agentFilter === "all" || e.agent === agentFilter) && (!q || e.msg.toLowerCase().includes(q)));
+  const shown = rows.slice(-250).reverse();
+  if (!shown.length) { box.appendChild(el("li", "muted", "Nada que mostrar todavía.")); return; }
+  const frag = document.createDocumentFragment();
+  shown.forEach(e => {
+    const li = el("li"); li.style.setProperty("--c", AG[e.agent] ? AG[e.agent].c : "var(--ink)");
+    li.appendChild(el("span", "t", clockOf(e.i)));
+    li.appendChild(el("span", "a", AG[e.agent] ? AG[e.agent].name : e.agent));
+    li.appendChild(el("span", "m", e.msg));
+    frag.appendChild(li);
+  });
+  box.appendChild(frag);
+}
+function renderSide() {
+  const s = snap(), open = s ? s.open : [];
+  $("openPos").textContent = open.length
+    ? open.map(o => o.sym + " " + sgn((o.now / o.entry - 1) * 100, v => v.toFixed(1)) + "%" + (o.trailOn ? " (trailing)" : "")).join(" · ")
+    : (res.halted && res.halted.i <= cur ? "Ninguna: la regla de saldo vendió todo." : "Ninguna en este minuto.");
+  const tb = $("tokBody"); tb.textContent = "";
+  const P = res.params;
+  toks.forEach(T => {
+    const m = T.meta, tr = el("tr");
+    const td = el("td"); td.appendChild(el("div", null, m.sym)); td.appendChild(el("div", "addr", m.pool.slice(0, 6) + "…" + m.pool.slice(-4)));
+    tr.appendChild(td);
+    tr.appendChild(el("td", "r num", "$" + nf0.format(T.vol1h[cur] || 0)));
+    tr.appendChild(el("td", "r num", typeof m.top10 === "number" ? m.top10.toFixed(1) + "%" : "–"));
+    const ok = (T.vol1h[cur] || 0) >= P.minVol1h && m.mintRevoked === true && m.lpCanonical && (!P.top10On || (typeof m.top10 === "number" && m.top10 <= P.top10Max));
+    const t5 = el("td"); t5.appendChild(el("span", "tag " + (ok ? "up" : "down"), ok ? "pasa" : "fuera")); tr.appendChild(t5);
+    tb.appendChild(tr);
+  });
+  const body = $("trBody"); body.textContent = "";
+  const done = res.trades.filter(t => t.iOut <= cur).slice(-40).reverse();
+  if (!done.length) { const r = el("tr"); const c = el("td", "muted", "Todavía ninguna."); c.colSpan = 4; r.appendChild(c); body.appendChild(r); }
+  done.forEach(t => {
+    const r = el("tr");
+    r.appendChild(el("td", null, t.sym));
+    r.appendChild(el("td", "num", clockOf(t.iIn) + "→" + clockOf(t.iOut)));
+    r.appendChild(el("td", "r num " + (t.movePct >= 0 ? "up" : "down"), sgn(t.movePct, v => v.toFixed(1)) + "%"));
+    r.appendChild(el("td", "r num " + (t.pnlUsd >= 0 ? "up" : "down"), sgn(t.pnlUsd * P.usdMxn, nf2.format)));
+    body.appendChild(r);
+  });
+}
+function renderRamp() {
+  const P = res.params, R = res.ramp;
+  const add = (box, a, b) => { const li = el("li", null, a + " "); li.appendChild(el("b", "num", b)); box.appendChild(li); };
+  const i1 = $("rampIn"); i1.textContent = "";
+  add(i1, "SPEI a Bitso, sin costo:", mxn(P.capitalMxn));
+  add(i1, "Bitso cobra " + P.bitsoTakerPct + "% al comprar SOL:", "−" + mxn(R.feeMxn));
+  add(i1, "Compras SOL a " + nf2.format(P.solMxnAsk) + " MXN:", R.solBought.toFixed(5) + " SOL");
+  add(i1, "Retiro a Phantom:", "−" + R.withdrawSol + " SOL");
+  add(i1, "Llegan a Phantom:", R.solArrive.toFixed(5) + " SOL ≈ " + usd(R.usdArrive));
+  const j = Math.max(0, Math.min(res.eqSeries.length - 1, k(cur)));
+  const eq = res.eqSeries.length ? res.eqSeries[j] : res.startEqUsd, O = Engine.offRamp(P, eq / P.solUsd);
+  const o1 = $("rampOut"); o1.textContent = "";
+  add(o1, "Vendes todo a SOL en Phantom (ya descontado):", (eq / P.solUsd).toFixed(5) + " SOL");
+  add(o1, "Envías a Bitso, comisión de red:", "−" + O.sendFeeSol.toFixed(6) + " SOL");
+  add(o1, "Vendes SOL a " + nf2.format(P.solMxnBid) + " MXN:", mxn(O.grossMxn));
+  add(o1, "Bitso cobra " + P.bitsoTakerPct + "%:", "−" + mxn(O.feeMxn));
+  add(o1, "SPEI a tu banco, sin costo:", mxn(O.mxn));
+}
+function renderStatus() {
+  $("clock").textContent = clockOf(cur) + " h";
+  const pill = $("modePill");
+  pill.className = "pill" + (mode === "live" ? " live" : "");
+  $("modeTxt").textContent = mode === "live" ? "En vivo" : "Repetición";
+  const sl = $("statusLine"); sl.textContent = "";
+  if (mode === "replay") {
+    sl.appendChild(document.createTextNode("Precios reales del 13 dic 2026. De 6:08 a 7:08 solo se mide el volumen; los agentes operan de 7:08 a 9:08 (hora UTC−6). Viendo "));
+    sl.appendChild(el("b", null, clockOf(cur)));
+    sl.appendChild(document.createTextNode(". Dinero ficticio."));
+  } else {
+    const st = live ? live.status() : null;
+    sl.appendChild(document.createTextNode("En vivo desde GeckoTerminal. Última lectura "));
+    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk).toLocaleTimeString("es-MX") : "–"));
+    sl.appendChild(document.createTextNode(". Se actualiza cada minuto mientras la página esté abierta. Dinero ficticio."));
+  }
+  $("replayBox").hidden = mode === "live";
+  $("foot").textContent = "Simulación educativa, no es asesoría financiera. Comisiones y tipo de cambio leídos el 13 de diciembre de 2026.";
+}
+
+/* ---------- Repetición ---------- */
+function stopPlay() { if (playing) { clearInterval(playing); playing = null; } $("play").textContent = "Reproducir"; }
+function startPlay(fromStart) {
+  stopPlay();
+  if (fromStart || cur >= lastIdx()) cur = DATA.replayStart;
+  if (reduceMotion) { cur = lastIdx(); $("cursor").value = String(cur); renderAll(); return; }
+  $("play").textContent = "Pausar";
+  playing = setInterval(() => {
+    cur++;
+    if (cur >= lastIdx()) { cur = lastIdx(); stopPlay(); }
+    $("cursor").value = String(cur);
+    renderAll();
+  }, 350);
+}
+$("play").addEventListener("click", () => { if (playing) stopPlay(); else startPlay(false); });
+$("cursor").addEventListener("input", e => { stopPlay(); cur = Number(e.target.value); renderAll(); });
+
+/* ---------- En vivo ---------- */
+function liveWarn(msg) { const w = $("liveWarn"); w.hidden = !msg; w.textContent = msg || ""; }
+function setMode(m) {
+  mode = m;
+  $("mReplay").setAttribute("aria-pressed", String(m === "replay"));
+  $("mLive").setAttribute("aria-pressed", String(m === "live"));
+  if (m === "replay") {
+    if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+    liveWarn("");
+    DATA = REPLAY; recompute(); priceChart.reset(); eqChart.reset(); startPlay(true);
+  } else {
+    stopPlay();
+    if (!live) live = Live.create({ fetch: (u, o) => window.fetch(u, o), now: () => Date.now() });
+    liveWarn("Conectando con GeckoTerminal…");
+    liveTick(true);
+  }
+}
+function openPools() {
+  const s = snap(); if (!s || mode !== "live") return [];
+  return s.open.map(o => { const T = toks.find(t => t.meta.sym === o.sym); return T ? T.meta.pool : null; }).filter(Boolean);
+}
+function liveTick(first) {
+  if (mode !== "live" || liveBusy) return;
+  liveBusy = true;
+  live.tick(res && DATA !== REPLAY ? openPools() : []).then(r => {
+    const d = live.build();
+    if (d && mode === "live") {
+      DATA = d; recompute();
+      if (first) { priceChart.reset(); eqChart.reset(); }
+      liveWarn(r.notes.length ? r.notes.slice(0, 2).join(" ") : "");
+    } else if (mode === "live") liveWarn("Esperando las primeras velas completas…");
+  }).catch(err => {
+    if (mode !== "live") return;
+    const s = live.status();
+    if (!s.lastOk) {
+      liveWarn(TARGET === "claude" ? "No pude leer GeckoTerminal desde aquí. El visor de Claude no deja que una página se conecte a otros sitios, por seguridad. Esta misma página sí funciona en vivo si la abres desde un sitio propio, como GitHub Pages. Sigo intentando cada minuto." : "No pude leer GeckoTerminal. Puede ser falta de internet, el límite de peticiones o que el sitio bloqueó la lectura desde el navegador. No invento datos: sigo intentando cada minuto y puedes volver a Repetición.");
+    } else liveWarn("Falló una lectura (" + String(err && err.message || err).slice(0, 40) + "). Reintento en un minuto.");
+    renderStatus();
+  }).finally(() => {
+    liveBusy = false;
+    if (mode === "live") {
+      const ms = 60000 - (Date.now() % 60000) + 4000;
+      liveTimer = setTimeout(() => liveTick(false), ms);
+    }
+  });
+}
+$("mReplay").addEventListener("click", () => { if (mode !== "replay") setMode("replay"); });
+$("mLive").addEventListener("click", () => { if (mode !== "live") setMode("live"); });
+
+/* ---------- Otros eventos ---------- */
+$("q").addEventListener("input", e => { query = e.target.value.slice(0, 60); renderLog(); });
+document.querySelectorAll("[data-win]").forEach(b => b.addEventListener("click", () => {
+  const w = Number(b.dataset.win);
+  document.querySelectorAll("[data-win]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  if (!w) eqChart.reset(); else eqChart.setWindow(Math.max(DATA.replayStart, cur - w + 1), cur);
+}));
+$("pzIn").addEventListener("click", () => priceChart.zoom(0.7));
+$("pzOut").addEventListener("click", () => priceChart.zoom(1 / 0.7));
+$("pzReset").addEventListener("click", () => priceChart.reset());
+function renderLessons() {
+  const fmt = v => sgn(v, x => nf2.format(x));
+  const lb = $("lsBreak"); lb.textContent = "";
+  LESSONS.breakdown.forEach(([n, v]) => { const tr = el("tr"); tr.appendChild(el("td", "", n)); tr.appendChild(el("td", "r " + (v >= 0 ? "up" : "down"), fmt(v))); lb.appendChild(tr); });
+  const tf = el("tr"); tf.appendChild(el("td", "", "Resultado al retirar a tu banco")); tf.appendChild(el("td", "r down", nf2.format(LESSONS.sampleFinal))); lb.appendChild(tf);
+  const ref = LESSONS.variants.find(v => v.tag === "ref");
+  const TAGS = { general: "lógica general", mixto: "depende", sobreajuste: "suerte" };
+  const lv = $("lsVars"); lv.textContent = "";
+  LESSONS.variants.forEach(v => {
+    const tr = el("tr", v.tag === "ref" ? "ref" : "");
+    const td = el("td", "", v.name);
+    if (TAGS[v.tag]) td.appendChild(el("span", "tag " + v.tag, TAGS[v.tag]));
+    tr.appendChild(td);
+    [[v.s, v.sT, ref.s], [v.v, v.vT, ref.v]].forEach(([x, n, r]) => {
+      tr.appendChild(el("td", "r " + (v.tag === "ref" ? "" : (x > r ? "up" : "down")), nf2.format(x) + " (" + n + ")"));
+    });
+    lv.appendChild(tr);
+  });
+}
+renderLessons();
+$("usePrudent").addEventListener("click", () => { params = Object.assign({}, DEFAULTS, LESSONS.prudent); buildControls(); recompute(); window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); });
+$("reset").addEventListener("click", () => { params = Object.assign({}, DEFAULTS); buildControls(); recompute(); });
+
+buildControls(); buildChips();
+recompute();
+priceChart.reset(); eqChart.reset();
+startPlay(true);
+}
+</script>
+</body>
+</html>

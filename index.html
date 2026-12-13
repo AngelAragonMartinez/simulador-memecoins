@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MreDe3etEDElMI/EgSqg5LLp0QHTH/z4LsRe444Xq+U='; style-src 'sha256-7IYb5o5jHDP/wPWnpAmZtbuXTtJvlwZ1AvJtQgpioxA='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de memecoins en Solana</title>
+<meta name="referrer" content="no-referrer">
+<style>
+:root {
+  --bg: #07090c; --panel: #0d1117; --panel2: #121821; --line: #1d2633; --ink: #d6dde6; --muted: #6f7d8c; --dim: #3a4654;
+  --green: #22c55e; --red: #f05252; --amber: #f5a524; --cyan: #38bdf8; --violet: #a78bfa; --slate: #94a3b8;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f4f6f8; --panel: #ffffff; --panel2: #eef1f4; --line: #d9dfe6; --ink: #111820; --muted: #5d6a78; --dim: #b4bec9;
+  --green: #12863f; --red: #d02c2c; --amber: #b86e00; --cyan: #0878b0; --violet: #6d4fd6; --slate: #56657a;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--mono); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 12px 12px 56px; }
+.up { color: var(--green); } .down { color: var(--red); } .muted { color: var(--muted); }
+.tag { display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--line); margin-left: 4px; white-space: nowrap; }
+.tag.general { color: var(--green); border-color: var(--green); } .tag.mixto { color: var(--amber); border-color: var(--amber); } .tag.sobreajuste { color: var(--red); border-color: var(--red); }
+tr.ref td { border-top: 1px dashed var(--line); color: var(--muted); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+.label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.num { font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; }
+
+/* Barra superior */
+.top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 6px 2px 12px; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; letter-spacing: 0.04em; font-size: 15px; }
+.brand span { color: var(--muted); font-weight: 400; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
+.pill.live i { background: var(--green); box-shadow: 0 0 0 0 var(--green); animation: pulse 1.6s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.6); } 100% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.modes button { min-height: 44px; padding: 0 14px; background: transparent; color: var(--muted); border: 0; cursor: pointer; }
+.modes button[aria-pressed="true"] { background: var(--panel2); color: var(--ink); }
+.statusline { color: var(--muted); font-size: 12px; padding: 8px 2px 0; }
+.statusline b { color: var(--ink); font-weight: 600; }
+.warn { border-left: 3px solid var(--amber); background: var(--panel); padding: 8px 10px; margin-top: 10px; font-size: 13px; }
+
+/* Rejillas (primero celular) */
+.grid { display: grid; gap: 10px; margin-top: 10px; }
+.g-kpi { grid-template-columns: 1fr 1fr; }
+.g-kpi .card:first-child, .g-kpi .card:last-child { grid-column: 1 / -1; }
+.g-main { grid-template-columns: 1fr; }
+.agents { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+@media (min-width: 700px) {
+  .g-kpi { grid-template-columns: 1.4fr 1fr 1fr 1.4fr; }
+  .g-kpi .card:first-child, .g-kpi .card:last-child { grid-column: auto; }
+  .agents { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 1000px) {
+  .agents { grid-template-columns: repeat(6, 1fr); }
+  .g-main { grid-template-columns: 1.6fr 1fr; }
+}
+.big { font-size: 30px; font-weight: 700; line-height: 1.1; margin-top: 4px; }
+.mid { font-size: 20px; font-weight: 700; margin-top: 4px; }
+.sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.counters { display: flex; gap: 12px; align-items: center; }
+.counters dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 13px; flex: 1; }
+.counters dt { color: var(--muted); }
+.counters dd { margin: 0; text-align: right; }
+
+.agent { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--c); border-radius: 6px; padding: 9px 10px; }
+.agent .h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.agent .nm { color: var(--c); font-weight: 700; }
+.agent .ct { font-size: 18px; font-weight: 700; }
+.agent .ds { color: var(--muted); font-size: 11.5px; margin-top: 3px; min-height: 2.8em; }
+
+/* Gráficas */
+.chead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab, .zb, .chip, .btn { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); border-radius: 6px; cursor: pointer; }
+.tab[aria-pressed="true"], .chip[aria-pressed="true"] { border-color: var(--ink); }
+.zb { min-width: 44px; padding: 0; }
+.cwrap { position: relative; }
+canvas.ch { width: 100%; display: block; touch-action: pan-y; cursor: crosshair; border-radius: 4px; }
+#priceCanvas { height: 300px; }
+#eqCanvas { height: 220px; }
+.tip { position: absolute; top: 6px; pointer-events: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.4; max-width: 230px; display: none; z-index: 2; }
+.tip div:first-child { color: var(--muted); }
+.hint { color: var(--muted); font-size: 11.5px; margin-top: 6px; }
+.replay { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.replay input[type=range] { flex: 1 1 200px; min-height: 44px; accent-color: var(--green); }
+.btn.primary { background: var(--green); color: #04140a; border-color: var(--green); font-weight: 700; }
+
+/* Bitácora */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.chip { font-size: 13px; }
+.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+.search { width: 100%; min-height: 44px; font-size: 16px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); margin-bottom: 8px; }
+#log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; font-size: 12.5px; }
+#log li { padding: 6px 2px; border-bottom: 1px dashed var(--line); display: grid; grid-template-columns: 44px 1fr; gap: 2px 8px; }
+#log .t { color: var(--muted); }
+#log .a { color: var(--c); font-weight: 700; }
+#log .m { grid-column: 2; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 400; }
+td.r, th.r { text-align: right; }
+.scroll { overflow-x: auto; }
+.addr { color: var(--muted); font-size: 11px; word-break: break-all; }
+.tag { font-size: 11px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 4px; white-space: nowrap; }
+
+.fs13{font-size:13px} .mb6{margin-bottom:6px} .mb8{margin-bottom:8px} .mt4{margin-top:4px} .mt6{margin-top:6px} .mt10{margin-top:10px} .mt14{margin-top:14px} .my14{margin:14px 0 6px}
+details { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+summary { min-height: 48px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 700; }
+details > div { padding: 0 12px 12px; }
+fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+legend { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; padding: 0; }
+.field { display: grid; grid-template-columns: 1fr 112px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.field small, .check small { display: block; color: var(--muted); font-size: 11.5px; }
+.field input { min-height: 44px; width: 100%; font-size: 16px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); text-align: right; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 4px 0; border-bottom: 1px dashed var(--line); cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: var(--green); flex: none; }
+ol, ul { padding-left: 18px; margin: 6px 0; }
+li { margin-bottom: 4px; }
+a { color: var(--cyan); }
+.foot { color: var(--muted); font-size: 11.5px; margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">MESA AUTÓNOMA <span>· 6 agentes · Solana</span></div>
+    <span class="pill" id="modePill"><i></i><span id="modeTxt">Repetición</span></span>
+    <div class="modes" role="group" aria-label="Fuente de precios">
+      <button type="button" id="mReplay" aria-pressed="true">Repetición</button>
+      <button type="button" id="mLive" aria-pressed="false">En vivo</button>
+    </div>
+  </div>
+  <div class="statusline" id="statusLine"></div>
+  <div class="warn" id="liveWarn" hidden></div>
+
+  <div class="grid g-kpi">
+    <div class="card">
+      <div class="label">Saldo si retiras a tu banco</div>
+      <div class="big num" id="kSaldo">–</div>
+      <div class="sub num" id="kSaldoSub">–</div>
+    </div>
+    <div class="card">
+      <div class="label">PnL</div>
+      <div class="mid num" id="kPnl">–</div>
+      <div class="sub num" id="kPnlSub">–</div>
+    </div>
+    <div class="card">
+      <div class="label">Capital inicial</div>
+      <div class="mid num" id="kCap">–</div>
+      <div class="sub num" id="kCapSub">–</div>
+    </div>
+    <div class="card">
+      <div class="label">Contadores</div>
+      <div class="mt6 counters">
+        <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Porcentaje de operaciones ganadoras">
+          <circle cx="32" cy="32" r="25" fill="none" stroke="var(--red)" stroke-opacity=".55" stroke-width="9"></circle>
+          <circle id="donut" cx="32" cy="32" r="25" fill="none" stroke="var(--green)" stroke-width="9" stroke-dasharray="0 999" transform="rotate(-90 32 32)"></circle>
+          <text id="donutTxt" x="32" y="36" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">–</text>
+        </svg>
+        <dl class="num">
+          <dt>Ganadas</dt><dd class="up" id="cW">0</dd>
+          <dt>Perdidas</dt><dd class="down" id="cL">0</dd>
+          <dt>Comisiones</dt><dd id="cFee">–</dd>
+          <dt>Slippage</dt><dd id="cSlip">–</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="agents" id="agents"></div>
+
+  <div class="grid g-main">
+    <div class="card">
+      <div class="chead">
+        <div class="label">Precio por minuto</div>
+        <div class="tabs" id="tokTabs" role="group" aria-label="Token"></div>
+      </div>
+      <div class="cwrap">
+        <canvas class="ch" id="priceCanvas" aria-label="Velas de 1 minuto del token elegido, con compras y ventas"></canvas>
+        <div class="tip" id="priceTip" role="status"></div>
+      </div>
+      <div class="replay">
+        <button type="button" class="zb" id="pzOut" aria-label="Alejar">−</button>
+        <button type="button" class="zb" id="pzIn" aria-label="Acercar">+</button>
+        <button type="button" class="btn" id="pzReset">Ver todo</button>
+        <span class="sub" id="tokInfo"></span>
+      </div>
+      <div class="hint">Arrastra de lado para moverte, pellizca o usa + y − para acercar, y toca una vela para ver su precio y la operación de ese minuto.</div>
+    </div>
+
+    <div class="card">
+      <div class="chead">
+        <div class="label">Curva de capital (MXN)</div>
+        <div class="tabs" role="group" aria-label="Ventana">
+          <button type="button" class="tab" data-win="60" aria-pressed="false">1H</button>
+          <button type="button" class="tab" data-win="120" aria-pressed="false">2H</button>
+          <button type="button" class="tab" data-win="0" aria-pressed="true">Todo</button>
+        </div>
+      </div>
+      <div class="cwrap">
+        <canvas class="ch" id="eqCanvas" aria-label="Saldo en pesos minuto a minuto; puntos verdes y rojos en cada venta"></canvas>
+        <div class="tip" id="eqTip" role="status"></div>
+      </div>
+      <div class="mt6 sub" id="ruleNote"></div>
+      <div class="replay" id="replayBox">
+        <button type="button" class="btn primary" id="play">Pausar</button>
+        <input type="range" id="cursor" min="0" max="0" value="0" aria-label="Minuto de la repetición">
+        <span class="num" id="clock">–</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g-main">
+    <div class="card">
+      <div class="mb8 label">Bitácora del Logger</div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrar por agente"></div>
+      <input class="search" id="q" type="search" placeholder="Buscar en la bitácora" aria-label="Buscar en la bitácora" maxlength="60">
+      <ul id="log"></ul>
+    </div>
+    <div class="card">
+      <div class="mb6 label">Posiciones abiertas</div>
+      <div id="openPos" class="fs13 sub"></div>
+      <div class="my14 label">Pools que vio el Scout</div>
+      <div class="scroll"><table><thead><tr><th>Token</th><th class="r">Vol. 1 h</th><th class="r">Top 10</th><th>Filtro</th></tr></thead><tbody id="tokBody"></tbody></table></div>
+      <div class="my14 label">Operaciones cerradas</div>
+      <div class="scroll"><table><thead><tr><th>Token</th><th>Hora</th><th class="r">Precio</th><th class="r">Neto</th></tr></thead><tbody id="trBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <details open id="lessons">
+    <summary>Por qué quedó en pérdida y qué aprendí</summary>
+    <div>
+      <p>La técnica sí ganó en las 3 horas de muestra, pero las comisiones se comieron todo y un poco más.</p>
+      <div class="scroll"><table><thead><tr><th>Causa, con 1,000 MXN</th><th class="r">MXN</th></tr></thead><tbody id="lsBreak"></tbody></table></div>
+      <p class="sub">Phantom y los pools cobran en cada compra y en cada venta. Con 22 operaciones de unos 5 dólares, eso pesa más que lo que ganó la técnica.</p>
+      <div class="mt14 label">Variantes probadas con los mismos datos</div>
+      <p class="sub">Muestra: las 3 horas del panel, 4 monedas. Prueba: las 5 horas anteriores de BEAT y JOB (de 1:09 a 6:08 de la mañana, hora UTC−6), que el bot nunca vio al ajustar. BEAT cayó 36% en ese tramo.</p>
+      <div class="scroll"><table><thead><tr><th>Variante</th><th class="r">Muestra 3 h</th><th class="r">Prueba 5 h</th></tr></thead><tbody id="lsVars"></tbody></table></div>
+      <p class="sub">Verde: queda arriba de no operar. Rojo: queda abajo. Entre paréntesis, el número de operaciones.</p>
+      <div class="mt14 label">Lo que tiene lógica general</div>
+      <ul>
+        <li>Menos comisión por swap ayuda siempre. Jupiter dice cobrar de 0% a 0.5% (<a href="https://docs.jup.ag/user-docs/trade/swap/fees" target="_blank" rel="noopener noreferrer">documentación de Jupiter</a>), contra 0.85% supuesto de Phantom.</li>
+        <li>Compras más chicas pierden menos cuando la técnica no tiene ventaja, y más grandes pierden más. En las dos pruebas pasó igual.</li>
+        <li>Perseguir la moneda con más volumen es peligroso: en la prueba, BEAT tenía mucho volumen porque se estaba desplomando y el bot compró 4 veces.</li>
+      </ul>
+      <div class="mt10 label">Lo que solo funcionó por suerte</div>
+      <ul>
+        <li>El stop de −15% fue el mejor en la muestra (+70 MXN) porque BRUME subió unas 5 veces. En la prueba fue de los peores. Eso es sobreajuste.</li>
+        <li>Las 4 monedas se eligieron porque estaban en tendencia al final, así que la muestra ya venía con suerte.</li>
+      </ul>
+      <p><strong>Conclusión honesta:</strong> ninguna variante le ganó a no operar en las dos pruebas. La prudente es la más estable: en las dos pierde poco, casi solo el costo de entrar y salir. 8 horas de 4 monedas son pocos datos para confiar en cualquier técnica.</p>
+      <button type="button" class="btn" id="usePrudent">Probar la variante prudente en el panel</button>
+      <p class="sub">Cambia los controles de abajo y recalcula todo. "Volver a los valores iniciales" regresa a como el video.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Reglas y capital</summary>
+    <div>
+      <p class="sub">Cambia un valor y todo se recalcula. Las reglas de saldo son para el error del video: el bot duplicó y siguió operando hasta volver al inicio.</p>
+      <div id="controls"></div>
+      <button type="button" class="btn" id="reset">Volver a los valores iniciales</button>
+    </div>
+  </details>
+
+  <details>
+    <summary>El camino del dinero</summary>
+    <div>
+      <div class="mt4 label">De tu banco a Phantom</div><ol id="rampIn"></ol>
+      <div class="mt10 label">De Phantom a tu banco</div><ol id="rampOut"></ol>
+      <p class="sub">Comprar SOL directo con pesos en Bitso es el camino con menos pasos. Pasar por dólares o USDC agrega otra comisión de cambio.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Comisiones y fuentes</summary>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Concepto</th><th>Valor</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>SPEI a Bitso y de regreso (<a href="https://bitso.com/mx/fees/transactions" target="_blank" rel="noopener noreferrer">Bitso</a>, 12 dic 2026)</td><td>Sin costo</td><td class="up">Verificado</td></tr>
+          <tr><td>Comprar y vender SOL con pesos, taker nivel inicial (<a href="https://bitso.com/fees" target="_blank" rel="noopener noreferrer">Bitso</a>, 13 dic 2026)</td><td>0.78% cada vez</td><td class="up">Verificado</td></tr>
+          <tr><td>Precio SOL en pesos, compra y venta (<a href="https://api.bitso.com/v3/ticker/" target="_blank" rel="noopener noreferrer">Bitso</a>, 13 dic 2026 9:11)</td><td>1,142.30 y 1,141.48</td><td class="up">Verificado</td></tr>
+          <tr><td>SOL en dólares y dólar en pesos (misma fuente)</td><td>57.59 y 19.83</td><td class="up">Verificado</td></tr>
+          <tr><td>Retiro de SOL a Phantom (<a href="https://bitso.com/mx/fees/transactions" target="_blank" rel="noopener noreferrer">Bitso</a>)</td><td>0.00078 SOL</td><td class="up">Verificado</td></tr>
+          <tr><td>Comisión de Phantom por swap (<a href="https://help.phantom.com/hc/en-us/articles/6048249796243-Swap-tokens-in-Phantom" target="_blank" rel="noopener noreferrer">Phantom</a>). Dice que aplica "en algunos pares" sin decir cuáles. En el celular hay 1.5% en ciertos swaps "sin gas" de más de 15 USD, que no uso.</td><td>0.85%</td><td class="down">Supuesto</td></tr>
+          <tr><td>Comisión de Jupiter por swap (<a href="https://docs.jup.ag/user-docs/trade/swap/fees" target="_blank" rel="noopener noreferrer">Jupiter</a>). Modo Ultra de 0% a 0.5%, más alto en monedas volátiles; modo Manual 0% de Jupiter. Usa solo jup.ag: hay muchas copias falsas para robar carteras.</td><td>0.5% (peor caso)</td><td class="up">Verificado</td></tr>
+          <tr><td>Comisión del pool PumpSwap según el valor de la moneda (<a href="https://www.pump.fun/docs/fees" target="_blank" rel="noopener noreferrer">pump.fun</a>, versión del 7 dic 2026)</td><td>1.25% a 0.30%</td><td class="up">Verificado</td></tr>
+          <tr><td>Comisión base de Solana (<a href="https://solana.com/docs/core/fees/fee-structure" target="_blank" rel="noopener noreferrer">Solana</a>)</td><td>0.000005 SOL</td><td class="up">Verificado</td></tr>
+          <tr><td>Comisión de prioridad (opcional y variable según Solana)</td><td>0.0001 SOL</td><td class="down">Supuesto</td></tr>
+          <tr><td>Depósito por cuenta de cada token, se recupera al cerrarla</td><td>0.00203928 SOL</td><td class="down">Supuesto</td></tr>
+          <tr><td>Slippage extra, además del impacto por la liquidez del pool</td><td>0.5% por lado</td><td class="down">Supuesto</td></tr>
+          <tr><td>Velas, volumen, liquidez y dueños (<a href="https://www.geckoterminal.com/solana/pools" target="_blank" rel="noopener noreferrer">GeckoTerminal</a>, datos públicos)</td><td>4 pools en la repetición</td><td class="up">Verificado</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Seguridad y por qué la realidad sería peor</summary>
+    <div>
+      <ul>
+        <li>Dinero ficticio. No hay cartera, claves, inicio de sesión ni botones de compra.</li>
+        <li>Los nombres de los tokens se muestran solo como texto y ninguna IA los lee para decidir. Un nombre con instrucciones escondidas no puede hacer nada. Los seis agentes son reglas fijas de código, no IAs.</li>
+        <li>En vivo, la página solo lee la API pública de GeckoTerminal, sin clave, sin cookies y sin enviar datos tuyos, y valida cada número antes de usarlo.</li>
+        <li>Los stops se venden justo al precio del stop. En la realidad se ejecutan tarde y casi siempre más abajo.</li>
+        <li>No cuenta rugs, tokens que no se pueden vender, bots que se adelantan a tu orden ni transacciones fallidas.</li>
+        <li>Supongo que la liquidez está quemada porque son pools canónicos de PumpSwap, como el bot del video.</li>
+        <li>Con 1,000 pesos cada operación es de unos 5 dólares, así que las comisiones fijas pesan mucho.</li>
+        <li>La mayoría de las memecoins pierden casi todo su valor. Nunca compartas tu frase de recuperación de Phantom.</li>
+      </ul>
+    </div>
+  </details>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+{
+var Engine = (function () {
+  "use strict";
+
+  // PumpSwap, pools canónicos cotizados en SOL. [desde, hasta, % total]. pump.fun/docs/fees
+  var TIERS = [
+    [0, 420, 1.25], [420, 1470, 1.20], [1470, 2460, 1.15], [2460, 3440, 1.10],
+    [3440, 4420, 1.05], [4420, 9820, 1.00], [9820, 14740, 0.95], [14740, 19650, 0.90],
+    [19650, 24560, 0.85], [24560, 29470, 0.80], [29470, 34380, 0.75], [34380, 39300, 0.70],
+    [39300, 44210, 0.65], [44210, 49120, 0.60], [49120, 54030, 0.55], [54030, 58940, 0.525],
+    [58940, 63860, 0.50], [63860, 68770, 0.475], [68770, 73681, 0.45], [73681, 78590, 0.425],
+    [78590, 83500, 0.40], [83500, 88400, 0.375], [88400, 93330, 0.35], [93330, 98240, 0.325],
+    [98240, Infinity, 0.30]
+  ];
+
+  function pumpFeePct(mcapSol) {
+    for (var i = 0; i < TIERS.length; i++) {
+      if (mcapSol < TIERS[i][1]) return TIERS[i][2];
+    }
+    return 0.30;
+  }
+
+  function num(v, lo, hi, def) {
+    var n = Number(v);
+    if (!isFinite(n)) return def;
+    return Math.min(hi, Math.max(lo, n));
+  }
+
+  // Limpia y acota cada parámetro para que un valor raro no rompa el cálculo.
+  function cleanParams(p) {
+    return {
+      capitalMxn: num(p.capitalMxn, 100, 1000000, 1000),
+      solMxnAsk: num(p.solMxnAsk, 1, 1e6, 1142.30),
+      solMxnBid: num(p.solMxnBid, 1, 1e6, 1141.48),
+      solUsd: num(p.solUsd, 1, 1e5, 57.59),
+      usdMxn: num(p.usdMxn, 1, 1000, 19.83),
+      bitsoTakerPct: num(p.bitsoTakerPct, 0, 5, 0.78),
+      bitsoSolWithdraw: num(p.bitsoSolWithdraw, 0, 1, 0.00078),
+      speiOutMxn: num(p.speiOutMxn, 0, 1000, 0),
+      baseFeeSol: num(p.baseFeeSol, 0, 0.01, 0.000005),
+      priorityFeeSol: num(p.priorityFeeSol, 0, 0.05, 0.0001),
+      phantomOn: !!p.phantomOn,
+      phantomPct: num(p.phantomPct, 0, 5, 0.85),
+      slipPct: num(p.slipPct, 0, 20, 0.5),
+      rentSol: num(p.rentSol, 0, 0.01, 0.00203928),
+      rentRecover: !!p.rentRecover,
+      minVol1h: num(p.minVol1h, 0, 1e9, 40000),
+      top10On: !!p.top10On,
+      top10Max: num(p.top10Max, 1, 100, 25),
+      sizePct: num(p.sizePct, 1, 100, 10),
+      hardStopPct: num(p.hardStopPct, 0.5, 90, 8),
+      trailActPct: num(p.trailActPct, 0.5, 500, 15),
+      trailPct: num(p.trailPct, 0.5, 90, 10),
+      cooldownMin: Math.round(num(p.cooldownMin, 0, 120, 0)),
+      maxOpen: Math.round(num(p.maxOpen, 1, 10, 5)),
+      goalOn: !!p.goalOn,
+      goalPct: num(p.goalPct, 1, 10000, 100),
+      giveBackOn: !!p.giveBackOn,
+      giveBackPct: num(p.giveBackPct, 1, 100, 50),
+      giveBackMinGainPct: num(p.giveBackMinGainPct, 0, 1000, 10),
+      maxLossOn: !!p.maxLossOn,
+      maxLossPct: num(p.maxLossPct, 1, 100, 30),
+      poolFeeMult: num(p.poolFeeMult === undefined ? 1 : p.poolFeeMult, 0, 1, 1),
+      trendOn: !!p.trendOn,
+      trendMin: Math.round(num(p.trendMin, 5, 240, 60))
+    };
+  }
+
+  // Entrada: MXN por SPEI a Bitso, compra SOL/MXN al precio de venta (ask) como taker, retiro de SOL a Phantom.
+  function onRamp(P) {
+    var feeMxn = P.capitalMxn * P.bitsoTakerPct / 100;
+    var solBought = (P.capitalMxn - feeMxn) / P.solMxnAsk;
+    var solArrive = Math.max(0, solBought - P.bitsoSolWithdraw);
+    return {
+      feeMxn: feeMxn,
+      solBought: solBought,
+      withdrawSol: P.bitsoSolWithdraw,
+      solArrive: solArrive,
+      usdArrive: solArrive * P.solUsd,
+      mxnLost: P.capitalMxn - solArrive * P.solMxnBid
+    };
+  }
+
+  // Salida: enviar SOL de Phantom a Bitso, vender SOL/MXN al precio de compra (bid) como taker, retiro por SPEI.
+  function offRamp(P, sol) {
+    var sendFee = P.baseFeeSol + P.priorityFeeSol;
+    var solAtBitso = Math.max(0, sol - sendFee);
+    var gross = solAtBitso * P.solMxnBid;
+    var fee = gross * P.bitsoTakerPct / 100;
+    return {
+      sendFeeSol: sendFee,
+      grossMxn: gross,
+      feeMxn: fee,
+      speiMxn: P.speiOutMxn,
+      mxn: Math.max(0, gross - fee - P.speiOutMxn)
+    };
+  }
+
+  function prepare(DATA) {
+    var n = DATA.minutes;
+    var W = Math.max(1, Math.round(3600 / DATA.step));
+    return DATA.tokens.map(function (tk) {
+      var byIdx = new Array(n);
+      var vol = new Array(n);
+      for (var i = 0; i < n; i++) { byIdx[i] = null; vol[i] = 0; }
+      tk.candles.forEach(function (c) {
+        var idx = Math.round((c[0] - DATA.firstTs) / DATA.step);
+        if (idx >= 0 && idx < n) {
+          byIdx[idx] = { o: c[1], h: c[2], l: c[3], c: c[4], v: c[5] };
+          vol[idx] = c[5];
+        }
+      });
+      // volumen móvil de 60 velas (1 h), incluido el minuto actual
+      var vol1h = new Array(n), acc = 0;
+      for (var j = 0; j < n; j++) {
+        acc += vol[j];
+        if (j >= W) acc -= vol[j - W];
+        vol1h[j] = acc;
+      }
+      // último precio conocido en cada minuto
+      var last = new Array(n), lp = null;
+      for (var k = 0; k < n; k++) {
+        if (byIdx[k]) lp = byIdx[k].c;
+        last[k] = lp;
+      }
+      var lastPrice = null;
+      for (var m = n - 1; m >= 0 && lastPrice === null; m--) if (byIdx[m]) lastPrice = byIdx[m].c;
+      return { meta: tk, candle: byIdx, vol1h: vol1h, last: last, lastPrice: lastPrice };
+    });
+  }
+
+  function reserveAt(T, price) {
+    // Pool de producto constante: el lado en SOL crece con la raíz del precio.
+    return T.meta.reserveUsd * Math.sqrt(price / T.lastPrice);
+  }
+
+  function mcapSolAt(T, price, P) {
+    return T.meta.fdvUsd * (price / T.lastPrice) / P.solUsd;
+  }
+
+  function quoteBuy(T, price, usdIn, P) {
+    var ph = P.phantomOn ? P.phantomPct / 100 : 0;
+    var pf = pumpFeePct(mcapSolAt(T, price, P)) / 100 * P.poolFeeMult;
+    var phantomUsd = usdIn * ph;
+    var afterPh = usdIn - phantomUsd;
+    var protoUsd = afterPh * pf;
+    var a = afterPh - protoUsd;
+    var Y = reserveAt(T, price) / 2;
+    var tokensIdeal = a / price;
+    var tokens = tokensIdeal * Y / (Y + a) * (1 - P.slipPct / 100);
+    return {
+      tokens: tokens, phantomUsd: phantomUsd, protoUsd: protoUsd, feePct: pf * 100,
+      slipUsd: (tokensIdeal - tokens) * price
+    };
+  }
+
+  function quoteSell(T, price, qty, P) {
+    var ph = P.phantomOn ? P.phantomPct / 100 : 0;
+    var g = qty * price;
+    var Y = reserveAt(T, price) / 2;
+    var out = g * Y / (Y + g) * (1 - P.slipPct / 100);
+    var slipUsd = g - out;
+    var pf = pumpFeePct(mcapSolAt(T, price, P)) / 100 * P.poolFeeMult;
+    var protoUsd = out * pf;
+    out -= protoUsd;
+    var phantomUsd = out * ph;
+    out -= phantomUsd;
+    return { usd: out, phantomUsd: phantomUsd, protoUsd: protoUsd, slipUsd: slipUsd, feePct: pf * 100 };
+  }
+
+  function run(DATA, rawParams, useRules) {
+    var P = cleanParams(rawParams);
+    var toks = prepare(DATA);
+    var n = DATA.minutes;
+    var start = DATA.replayStart;
+    var netSol = P.baseFeeSol + P.priorityFeeSol;
+    var solReserve = 0.003; // SOL que se deja para comisiones de red
+
+    var ramp = onRamp(P);
+    var sol = ramp.solArrive;
+    var baseEq = ramp.usdArrive;
+    var positions = [];
+    var accountOpen = {};
+    var lastExit = {};
+    var trades = [];
+    var fills = [];
+    var log = [];
+    var eqSeries = [];
+    var snaps = [];
+    var counts = { scout: 0, filter: 0, filterPass: 0, analyst: 0, executor: 0, risk: 0, logger: 0 };
+    var fees = { phantomUsd: 0, protoUsd: 0, networkUsd: 0, rentUsd: 0, slipUsd: 0 };
+    var filterState = {};
+    var lastRank = "";
+    var peakEq = baseEq;
+    var halted = null;
+
+    function L(i, agent, sym, msg) {
+      log.push({ i: i, agent: agent, sym: sym, msg: msg });
+      counts.logger++;
+    }
+
+    function rentValueUsd() {
+      if (!P.rentRecover) return 0;
+      var k = 0;
+      for (var s in accountOpen) if (accountOpen[s]) k++;
+      return k * Math.max(0, P.rentSol - P.baseFeeSol) * P.solUsd;
+    }
+
+    function equityAt(i) {
+      var eq = sol * P.solUsd;
+      positions.forEach(function (pos) {
+        var T = toks[pos.t];
+        var px = T.last[i];
+        if (px) eq += quoteSell(T, px, pos.qty, P).usd - netSol * P.solUsd;
+      });
+      return eq + rentValueUsd();
+    }
+
+    function sell(i, pos, price, reason) {
+      var T = toks[pos.t];
+      var q = quoteSell(T, price, pos.qty, P);
+      sol += q.usd / P.solUsd - netSol;
+      fees.phantomUsd += q.phantomUsd;
+      fees.protoUsd += q.protoUsd;
+      fees.slipUsd += q.slipUsd;
+      fees.networkUsd += netSol * P.solUsd;
+      var proceeds = q.usd - netSol * P.solUsd;
+      var pnl = proceeds - pos.costUsd;
+      var tr = {
+        sym: T.meta.sym, iIn: pos.iIn, iOut: i, pIn: pos.entry, pOut: price,
+        costUsd: pos.costUsd, proceedsUsd: proceeds, pnlUsd: pnl,
+        movePct: (price / pos.entry - 1) * 100, reason: reason
+      };
+      trades.push(tr);
+      fills.push({ i: i, sym: T.meta.sym, side: "sell", price: price, usd: proceeds, pnl: pnl, reason: reason });
+      lastExit[T.meta.sym] = i;
+      counts.executor++;
+      L(i, "executor", T.meta.sym, "Vende " + T.meta.sym + " a " + fmtPx(price) + " (" + signPct(tr.movePct) + " de precio). Resultado neto " + signUsd(pnl) + " tras comisiones.");
+    }
+
+    for (var i = start; i < n; i++) {
+      // Risk: stops sobre las posiciones abiertas
+      var still = [];
+      for (var pi = 0; pi < positions.length; pi++) {
+        var pos = positions[pi];
+        var T = toks[pos.t];
+        var c = T.candle[i];
+        if (!c) { still.push(pos); continue; }
+        var hard = pos.entry * (1 - P.hardStopPct / 100);
+        var trail = pos.trailOn ? pos.peak * (1 - P.trailPct / 100) : -Infinity;
+        var level = Math.max(hard, trail);
+        var why = trail >= hard ? "trailing" : "stop";
+        if (c.o <= level) {
+          counts.risk++;
+          L(i, "risk", T.meta.sym, (why === "stop" ? "Stop de -" + P.hardStopPct + "%" : "Trailing stop") + " en " + T.meta.sym + ": la vela abrió por debajo, sale al precio de apertura.");
+          sell(i, pos, c.o, why);
+          continue;
+        }
+        if (c.l <= level) {
+          counts.risk++;
+          L(i, "risk", T.meta.sym, (why === "stop" ? "Stop de -" + P.hardStopPct + "%" : "Trailing stop a " + P.trailPct + "% bajo el máximo") + " en " + T.meta.sym + ".");
+          sell(i, pos, level, why);
+          continue;
+        }
+        if (c.h > pos.peak) pos.peak = c.h;
+        if (!pos.trailOn && pos.peak >= pos.entry * (1 + P.trailActPct / 100)) {
+          pos.trailOn = true;
+          counts.risk++;
+          L(i, "risk", T.meta.sym, T.meta.sym + " llegó a +" + P.trailActPct + "%. Se activa el trailing stop a " + P.trailPct + "% bajo el máximo.");
+        }
+        if (pos.trailOn) {
+          var lvl2 = pos.peak * (1 - P.trailPct / 100);
+          if (c.c <= lvl2) {
+            counts.risk++;
+            L(i, "risk", T.meta.sym, "Trailing stop en " + T.meta.sym + " al cierre de la vela.");
+            sell(i, pos, c.c, "trailing");
+            continue;
+          }
+        }
+        still.push(pos);
+      }
+      positions = still;
+
+      // Reglas de saldo
+      var eq = equityAt(i);
+      if (eq > peakEq) peakEq = eq;
+      if (useRules && !halted) {
+        var gain = (eq / baseEq - 1) * 100;
+        var peakGain = (peakEq / baseEq - 1) * 100;
+        var reason = null;
+        if (P.goalOn && gain >= P.goalPct) reason = "Meta alcanzada: el saldo subió " + gain.toFixed(1) + "%. Se vende todo y se deja de operar.";
+        else if (P.giveBackOn && peakGain >= P.giveBackMinGainPct && (eq - baseEq) <= (peakEq - baseEq) * (1 - P.giveBackPct / 100))
+          reason = "Ya se había ganado " + peakGain.toFixed(1) + "% y se devolvió el " + P.giveBackPct + "% de esa ganancia. Se vende todo y se deja de operar.";
+        else if (P.maxLossOn && gain <= -P.maxLossPct) reason = "Pérdida máxima: el saldo bajó " + (-gain).toFixed(1) + "%. Se vende todo y se deja de operar.";
+        if (reason) {
+          halted = { i: i, reason: reason };
+          L(i, "logger", "", reason);
+          positions.slice().forEach(function (pos2) {
+            var px = toks[pos2.t].last[i];
+            if (px) sell(i, pos2, px, "regla");
+          });
+          positions = [];
+          eq = equityAt(i);
+        }
+      }
+
+      if (!halted) {
+        // Scout
+        var seen = [];
+        toks.forEach(function (T2, ti) { if (T2.candle[i]) seen.push(ti); });
+        counts.scout += seen.length;
+        if ((i - start) % Math.max(1, Math.round(900 / DATA.step)) === 0) L(i, "scout", "", "Revisa los pools en tendencia: " + seen.length + " con vela en este minuto.");
+
+        // Filter
+        var passed = [];
+        seen.forEach(function (ti) {
+          var T3 = toks[ti], m = T3.meta, why2 = [], codes = [];
+          if (T3.vol1h[i] < P.minVol1h) codes.push("vol");
+          if (m.mintRevoked !== true) codes.push("mint");
+          if (!m.lpCanonical) codes.push("lp");
+          if (P.top10On && !(m.top10 <= P.top10Max)) codes.push("top");
+          var trendChg = null;
+          if (P.trendOn) {
+            var back = Math.max(1, Math.round(P.trendMin * 60 / DATA.step)), pc = null;
+            for (var b = i - back; b >= Math.max(0, i - 2 * back); b--) if (T3.candle[b]) { pc = T3.candle[b].c; break; }
+            if (pc === null) codes.push("trendna");
+            else { trendChg = (T3.candle[i].c / pc - 1) * 100; if (trendChg <= 0) codes.push("trend"); }
+          }
+          if (T3.vol1h[i] < P.minVol1h) why2.push("volumen 1h de " + fmtUsd0(T3.vol1h[i]) + ", menor a " + fmtUsd0(P.minVol1h));
+          if (m.mintRevoked === false) why2.push("el creador todavía puede crear más tokens");
+          else if (m.mintRevoked !== true) why2.push("todavía no se revisa si el mint está revocado");
+          if (!m.lpCanonical) why2.push("la liquidez no está quemada ni bloqueada");
+          if (P.top10On && typeof m.top10 === "number" && m.top10 > P.top10Max) why2.push("los 10 mayores dueños tienen " + m.top10.toFixed(1) + "%");
+          else if (P.top10On && typeof m.top10 !== "number") why2.push("todavía no hay datos de los mayores dueños");
+          if (P.trendOn && trendChg === null) why2.push("no hay precio de hace " + P.trendMin + " min para ver la tendencia");
+          else if (P.trendOn && trendChg <= 0) why2.push("va a la baja: " + trendChg.toFixed(1) + "% en " + P.trendMin + " min");
+          counts.filter++;
+          var key = codes.join(",") || "ok";
+          if (filterState[m.sym] !== key) {
+            filterState[m.sym] = key;
+            L(i, "filter", m.sym, why2.length ? "Descarta " + m.sym + ": " + why2.join("; ") + "." : m.sym + " pasa los filtros (volumen 1h " + fmtUsd0(T3.vol1h[i]) + ").");
+          }
+          if (!why2.length) { passed.push(ti); counts.filterPass++; }
+        });
+
+        // Analyst
+        passed.sort(function (a, b) { return toks[b].vol1h[i] - toks[a].vol1h[i]; });
+        var rank = passed.map(function (ti) { return toks[ti].meta.sym; }).join(" > ");
+        if (rank !== lastRank) {
+          counts.analyst++;
+          L(i, "analyst", "", rank ? "Orden por volumen 1h: " + rank + "." : "Ningún token pasa los filtros por ahora.");
+          lastRank = rank;
+        }
+
+        // Executor
+        passed.forEach(function (ti) {
+          var T4 = toks[ti], m = T4.meta;
+          if (positions.length >= P.maxOpen) return;
+          for (var q = 0; q < positions.length; q++) if (positions[q].t === ti) return;
+          if (lastExit[m.sym] !== undefined && i - lastExit[m.sym] < Math.max(1, Math.ceil(P.cooldownMin * 60 / DATA.step))) return;
+          var price = T4.candle[i].c;
+          var eqNow = equityAt(i);
+          var size = eqNow * P.sizePct / 100;
+          var rent = accountOpen[m.sym] ? 0 : P.rentSol;
+          var maxUsd = (sol - netSol - rent - solReserve) * P.solUsd;
+          if (maxUsd < 1) {
+            L(i, "executor", m.sym, "No compra " + m.sym + ": no queda SOL suficiente para el tamaño y las comisiones.");
+            return;
+          }
+          if (size > maxUsd) size = maxUsd;
+          var qb = quoteBuy(T4, price, size, P);
+          sol -= size / P.solUsd + netSol + rent;
+          if (rent) { accountOpen[m.sym] = true; fees.rentUsd += rent * P.solUsd; }
+          fees.phantomUsd += qb.phantomUsd;
+          fees.protoUsd += qb.protoUsd;
+          fees.slipUsd += qb.slipUsd;
+          fees.networkUsd += netSol * P.solUsd;
+          positions.push({ t: ti, qty: qb.tokens, entry: price, peak: price, trailOn: false, iIn: i, costUsd: size + netSol * P.solUsd });
+          counts.executor++;
+          fills.push({ i: i, sym: m.sym, side: "buy", price: price, usd: size });
+          L(i, "executor", m.sym, "Compra " + m.sym + " por " + fmtUsd2(size) + " (" + P.sizePct + "% del saldo) a " + fmtPx(price) + ". Comisión del pool " + qb.feePct.toFixed(2) + "%" + (rent ? ", más el depósito de la cuenta del token" : "") + ".");
+        });
+      }
+
+      eq = equityAt(i);
+      eqSeries.push(eq);
+      snaps.push({
+        counts: Object.assign({}, counts),
+        fees: Object.assign({}, fees),
+        nTrades: trades.length,
+        open: positions.map(function (pz) {
+          var Tz = toks[pz.t];
+          return { sym: Tz.meta.sym, entry: pz.entry, now: Tz.last[i], trailOn: pz.trailOn };
+        })
+      });
+    }
+
+    var openAtEnd = positions.map(function (pos) {
+      var T = toks[pos.t];
+      return { sym: T.meta.sym, iIn: pos.iIn, entry: pos.entry, now: T.last[n - 1] };
+    });
+    var finalEq = eqSeries[eqSeries.length - 1];
+    var wins = trades.filter(function (t) { return t.pnlUsd > 0; }).length;
+    var rentLost = P.rentRecover ? 0 : fees.rentUsd;
+    return {
+      params: P,
+      ramp: ramp,
+      startEqUsd: baseEq,
+      eqSeries: eqSeries,
+      snaps: snaps,
+      finalEqUsd: finalEq,
+      exit: offRamp(P, finalEq / P.solUsd),
+      exitNoTrade: offRamp(P, ramp.solArrive),
+      trades: trades,
+      fills: fills,
+      wins: wins,
+      losses: trades.length - wins,
+      openAtEnd: openAtEnd,
+      fees: fees,
+      rentLostUsd: rentLost,
+      counts: counts,
+      log: log,
+      halted: halted
+    };
+  }
+
+  function fmtPx(v) { return "$" + Number(v).toPrecision(4); }
+  function fmtUsd0(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
+  function fmtUsd2(v) { return "$" + v.toFixed(2); }
+  function signPct(v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%"; }
+  function signUsd(v) { return (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toFixed(2); }
+
+  return { run: run, prepare: prepare, onRamp: onRamp, offRamp: offRamp, pumpFeePct: pumpFeePct, cleanParams: cleanParams, TIERS: TIERS };
+})();
+if (typeof module !== "undefined") module.exports = Engine;
+
+var Live = (function () {
+  "use strict";
+  var API = "https://api.geckoterminal.com/api/v2";
+  var B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  var SOL_MINT = "So11111111111111111111111111111111111111112";
+  var MAX_CALLS_PER_MIN = 8; // el API público sin clave permite unas 10 por minuto
+  var WATCH = 5;
+
+  function addrOf(id) {
+    if (typeof id !== "string") return null;
+    var a = id.indexOf("solana_") === 0 ? id.slice(7) : id;
+    return B58.test(a) ? a : null;
+  }
+  function fin(v) { var n = Number(v); return isFinite(n) ? n : null; }
+  function cleanText(v, max) {
+    return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]/g, "").slice(0, max);
+  }
+
+  function create(opts) {
+    var pools = {};          // dirección del pool -> datos
+    var watch = [];          // pools que el Scout sigue ahora
+    var calls = [];
+    var backoffUntil = 0;
+    var startTs = null;
+    var lastTickOk = null;
+    var rotate = 0;
+
+    function get(path) {
+      var t = opts.now();
+      calls = calls.filter(function (x) { return t - x < 60000; });
+      if (t < backoffUntil) return Promise.reject(new Error("espera"));
+      if (calls.length >= MAX_CALLS_PER_MIN) return Promise.reject(new Error("limite"));
+      calls.push(t);
+      return opts.fetch(API + path, {
+        method: "GET", credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store",
+        headers: { Accept: "application/json" }
+      }).then(function (r) {
+        if (r.status === 429) { backoffUntil = opts.now() + 120000; throw new Error("429"); }
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.text();
+      }).then(function (text) {
+        if (text.length > 3000000) throw new Error("respuesta demasiado grande");
+        return JSON.parse(text);
+      });
+    }
+
+    function parseTrending(json) {
+      var inc = {};
+      (Array.isArray(json && json.included) ? json.included : []).forEach(function (t) {
+        if (t && t.type === "token" && t.attributes) inc[t.id] = t.attributes;
+      });
+      var out = [];
+      (Array.isArray(json && json.data) ? json.data : []).forEach(function (p) {
+        if (!p || !p.attributes || !p.relationships) return;
+        var a = p.attributes, rel = p.relationships;
+        var dex = rel.dex && rel.dex.data && rel.dex.data.id;
+        var quote = addrOf(rel.quote_token && rel.quote_token.data && rel.quote_token.data.id);
+        var baseId = rel.base_token && rel.base_token.data && rel.base_token.data.id;
+        var mint = addrOf(baseId);
+        var addr = addrOf(a.address);
+        if (dex !== "pumpswap" || quote !== SOL_MINT || !mint || !addr) return;
+        var tok = inc[baseId] || {};
+        var vol = a.volume_usd || {};
+        var rec = {
+          pool: addr, mint: mint,
+          sym: cleanText(tok.symbol || a.name || "?", 16) || "?",
+          name: cleanText(tok.name || "", 32),
+          priceUsd: fin(a.base_token_price_usd), reserveUsd: fin(a.reserve_in_usd),
+          fdvUsd: fin(a.fdv_usd), h1: fin(vol.h1)
+        };
+        if (rec.priceUsd > 0 && rec.reserveUsd > 0 && rec.fdvUsd > 0 && rec.h1 !== null) out.push(rec);
+      });
+      return out;
+    }
+
+    function upsert(rec) {
+      var p = pools[rec.pool];
+      if (!p) {
+        p = pools[rec.pool] = { pool: rec.pool, mint: rec.mint, sym: rec.sym, name: rec.name,
+          top10: null, mintRevoked: null, freezeRevoked: null, infoTried: 0, candles: {} };
+      }
+      p.priceUsd = rec.priceUsd; p.reserveUsd = rec.reserveUsd; p.fdvUsd = rec.fdvUsd; p.h1 = rec.h1;
+      return p;
+    }
+
+    function mergeOhlcv(p, json, lastComplete) {
+      var list = json && json.data && json.data.attributes && json.data.attributes.ohlcv_list;
+      if (!Array.isArray(list)) return 0;
+      var k = 0;
+      list.forEach(function (row) {
+        if (!Array.isArray(row) || row.length < 6) return;
+        var ts = fin(row[0]), o = fin(row[1]), h = fin(row[2]), l = fin(row[3]), c = fin(row[4]), v = fin(row[5]);
+        if (ts === null || ts % 60 !== 0 || ts > lastComplete) return;
+        if (!(o > 0 && h > 0 && l > 0 && c > 0) || v === null || v < 0) return;
+        if (h < Math.max(o, c) || l > Math.min(o, c)) return;
+        p.candles[ts] = [ts, o, h, l, c, v];
+        k++;
+      });
+      return k;
+    }
+
+    function mergeInfo(p, json) {
+      var a = json && json.data && json.data.attributes;
+      if (!a) return;
+      var top = a.holders && a.holders.distribution_percentage && fin(a.holders.distribution_percentage.top_10);
+      p.top10 = top !== null && top >= 0 && top <= 100 ? top : null;
+      p.mintRevoked = a.mint_authority === "no" ? true : (a.mint_authority ? false : null);
+      p.freezeRevoked = a.freeze_authority === "no" ? true : (a.freeze_authority ? false : null);
+    }
+
+    // priority: direcciones de pools con posición abierta, que se revisan primero
+    function tick(priority) {
+      var nowS = Math.floor(opts.now() / 1000);
+      var lastComplete = Math.floor(nowS / 60) * 60 - 60;
+      var notes = [];
+      return get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) {
+        var recs = parseTrending(json);
+        recs.sort(function (a, b) { return b.h1 - a.h1; });
+        recs.forEach(upsert);
+        watch = recs.slice(0, WATCH).map(function (r) { return r.pool; });
+        if (!recs.length) notes.push("No hay pools de PumpSwap en tendencia ahora.");
+      }).then(function () {
+        var want = [];
+        (priority || []).forEach(function (a) { if (pools[a] && want.indexOf(a) < 0) want.push(a); });
+        var rest = watch.filter(function (a) { return want.indexOf(a) < 0; });
+        // primero los que no tienen velas recientes
+        rest.sort(function (a, b) { return lastTs(pools[a]) - lastTs(pools[b]); });
+        rest.forEach(function (a) { want.push(a); });
+        var room = MAX_CALLS_PER_MIN - countRecent() - 1;
+        want = want.slice(0, Math.max(0, room));
+        return want.reduce(function (pr, a) {
+          return pr.then(function () {
+            return get("/networks/solana/pools/" + a + "/ohlcv/minute?aggregate=1&limit=60&currency=usd")
+              .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); })
+              .catch(function (e) { notes.push("Sin velas de un pool: " + e.message); });
+          });
+        }, Promise.resolve());
+      }).then(function () {
+        var need = watch.map(function (a) { return pools[a]; })
+          .filter(function (p) { return p.mintRevoked === null && p.infoTried < 3; });
+        if (!need.length || countRecent() >= MAX_CALLS_PER_MIN) return;
+        var p = need[0];
+        p.infoTried++;
+        return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); })
+          .catch(function (e) { notes.push("Sin datos de dueños: " + e.message); });
+      }).then(function () {
+        if (startTs === null) startTs = lastComplete;
+        lastTickOk = opts.now();
+        rotate++;
+        return { ok: true, notes: notes };
+      });
+    }
+
+    function countRecent() {
+      var t = opts.now();
+      return calls.filter(function (x) { return t - x < 60000; }).length;
+    }
+    function lastTs(p) {
+      var m = 0;
+      for (var k in p.candles) if (+k > m) m = +k;
+      return m;
+    }
+
+    // Arma los datos con el mismo formato que la repetición
+    function build() {
+      var list = Object.keys(pools).map(function (a) { return pools[a]; })
+        .filter(function (p) { return Object.keys(p.candles).length > 0; });
+      if (!list.length || startTs === null) return null;
+      var first = Infinity, last = -Infinity;
+      list.forEach(function (p) {
+        for (var k in p.candles) { var t = +k; if (t < first) first = t; if (t > last) last = t; }
+      });
+      if (last < startTs) return null;
+      var seen = {};
+      var tokens = list.map(function (p) {
+        var sym = p.sym;
+        if (seen[sym]) { seen[sym]++; sym = sym + "·" + seen[sym]; } else seen[sym] = 1;
+        var candles = Object.keys(p.candles).map(function (k) { return p.candles[k]; })
+          .sort(function (a, b) { return a[0] - b[0]; });
+        return {
+          sym: sym, name: p.name, pool: p.pool, mint: p.mint, reserveUsd: p.reserveUsd, fdvUsd: p.fdvUsd,
+          top10: p.top10, mintRevoked: p.mintRevoked, freezeRevoked: p.freezeRevoked, lpCanonical: true,
+          watching: watch.indexOf(p.pool) >= 0, candles: candles
+        };
+      });
+      return {
+        firstTs: first, step: 60, minutes: Math.round((last - first) / 60) + 1,
+        replayStart: Math.max(0, Math.round((Math.min(startTs, last) - first) / 60)), tokens: tokens
+      };
+    }
+
+    return {
+      tick: tick, build: build,
+      status: function () { return { lastOk: lastTickOk, backoffUntil: backoffUntil, startTs: startTs, calls: countRecent() }; },
+      _parseTrending: parseTrending
+    };
+  }
+
+  return { create: create, API: API };
+})();
+if (typeof module !== "undefined") module.exports = Live;
+
+const REPLAY = {"firstTs":1797163680,"step":60,"minutes":181,"replayStart":60,"tokens":[{"sym":"BEAT","name":"Heartbeat","pool":"12y22NrWKkEM7evms59xr8VFcBoLu1aqspmtv77DQXv2","mint":"3yEaii\u2026d4pump","reserveUsd":101580,"fdvUsd":1144001,"top10":21.82,"mintRevoked":true,"freezeRevoked":true,"lpCanonical":true,"candles":[[1797163680,0.0009618,0.00099439,0.00095265,0.00098572,1846],[1797163740,0.00098572,0.00098655,0.0009637,0.00097928,1464],[1797163800,0.00097928,0.00098274,0.00096492,0.0009708,750],[1797163860,0.0009708,0.00098167,0.00096826,0.00098127,235],[1797163920,0.00098127,0.00098156,0.0009641,0.00097925,514],[1797163980,0.00097925,0.00099376,0.00096341,0.00099363,1680],[1797164040,0.00099363,0.00099598,0.00096703,0.00097415,1304],[1797164100,0.00097415,0.00098606,0.00096579,0.00097651,1257],[1797164160,0.00097651,0.00101045,0.0009644,0.00099485,3120],[1797164220,0.00099485,0.00100192,0.0009828,0.00098843,659],[1797164280,0.00098843,0.00099926,0.00094673,0.00094673,3780],[1797164340,0.00094673,0.00098562,0.00094419,0.00097644,1847],[1797164400,0.00097644,0.00098112,0.00096563,0.00098112,444],[1797164460,0.00098112,0.0009812,0.00095364,0.00095931,1249],[1797164520,0.00095931,0.00097001,0.00093829,0.00095301,4225],[1797164580,0.00095301,0.00096788,0.00092245,0.00096788,5846],[1797164640,0.00096788,0.00098111,0.00093976,0.00096946,4639],[1797164700,0.00096946,0.00099736,0.00095286,0.00098353,3520],[1797164760,0.00098353,0.0009963,0.0009749,0.00098653,1826],[1797164820,0.00098653,0.00099079,0.00097399,0.00098938,782],[1797164880,0.00098938,0.00099613,0.00097827,0.00099186,1058],[1797164940,0.00099186,0.00099425,0.00087502,0.00095714,11462],[1797165000,0.00095714,0.00097096,0.00093689,0.00095882,2652],[1797165060,0.00095882,0.00097755,0.00094658,0.00095148,1762],[1797165120,0.00095148,0.00097054,0.00094758,0.00095826,510],[1797165180,0.00095826,0.00097567,0.00095766,0.00096427,464],[1797165240,0.00096427,0.00098701,0.00095389,0.00098701,1181],[1797165300,0.00098701,0.00099892,0.00097146,0.00099816,1090],[1797165360,0.00099816,0.00100621,0.00098432,0.00100189,1108],[1797165420,0.00100189,0.00100319,0.00091039,0.00096129,5956],[1797165480,0.00096129,0.00097285,0.00094997,0.00095034,1034],[1797165540,0.00095034,0.00096555,0.00094022,0.00095983,1610],[1797165600,0.00095983,0.00096532,0.0009401,0.00096532,767],[1797165660,0.00096532,0.00100934,0.00095334,0.00098845,2577],[1797165720,0.00098845,0.00098845,0.00095841,0.00096068,2116],[1797165780,0.00096068,0.00097854,0.00095801,0.00097532,592],[1797165840,0.00097532,0.00098458,0.00096226,0.00098384,549],[1797165900,0.00098384,0.00102058,0.00097225,0.0010123,2009],[1797165960,0.0010123,0.00102354,0.0009789,0.00098931,2634],[1797166020,0.00098931,0.00101724,0.00098412,0.00101067,1923],[1797166080,0.00101067,0.00103084,0.00100574,0.00101893,925],[1797166140,0.00101893,0.00104831,0.0010171,0.00103655,2537],[1797166200,0.00103655,0.00105737,0.00102409,0.00102409,1919],[1797166260,0.00102409,0.00105175,0.00102013,0.00104132,1573],[1797166320,0.00104132,0.00104132,0.00101283,0.00102407,1880],[1797166380,0.00102407,0.0010299,0.00100605,0.00101835,1113],[1797166440,0.00101835,0.00104243,0.00100388,0.00104062,1923],[1797166500,0.00104062,0.00104509,0.00101812,0.00101896,1515],[1797166560,0.00101896,0.00104777,0.00100551,0.0010386,2294],[1797166620,0.0010386,0.00105195,0.00103259,0.00104796,582],[1797166680,0.00104796,0.00104924,0.00103575,0.00104895,283],[1797166740,0.00104895,0.00106806,0.00103785,0.00106744,799],[1797166800,0.00106744,0.00107446,0.001052,0.00107131,1630],[1797166860,0.00107131,0.00107673,0.00104921,0.00106189,832],[1797166920,0.00106189,0.00109311,0.00104154,0.001089,5762],[1797166980,0.001089,0.00109966,0.00105994,0.00108328,2913],[1797167040,0.00108328,0.00117131,0.00108019,0.00117131,10010],[1797167100,0.00117131,0.00117872,0.0011007,0.00110508,10118],[1797167160,0.00110508,0.00117554,0.00110208,0.00111435,7232],[1797167220,0.00111435,0.00113705,0.00109143,0.00109667,2603],[1797167280,0.00109667,0.00112487,0.00109404,0.00110212,1569],[1797167340,0.00110212,0.00114578,0.00110169,0.00114578,1460],[1797167400,0.00114578,0.00114998,0.00111045,0.00113078,2558],[1797167460,0.00113078,0.00115023,0.00112259,0.00113643,1730],[1797167520,0.00113643,0.00116353,0.00111199,0.00115157,2079],[1797167580,0.00115157,0.00117072,0.00114788,0.00115602,762],[1797167640,0.00115602,0.00117075,0.00113951,0.00114118,967],[1797167700,0.00114118,0.00115868,0.00113428,0.00115629,1501],[1797167760,0.00115629,0.00116341,0.00113664,0.00116341,1366],[1797167820,0.00116341,0.00116545,0.00114187,0.00114191,662],[1797167880,0.00114191,0.00115999,0.0011397,0.00115775,582],[1797167940,0.00115775,0.00117921,0.00114003,0.00117247,2421],[1797168000,0.00117247,0.00117287,0.00114285,0.0011516,1101],[1797168060,0.0011516,0.00117966,0.00114519,0.00116367,1580],[1797168120,0.00116367,0.00116565,0.00114099,0.00114793,797],[1797168180,0.00114793,0.0011802,0.00114787,0.00116622,1340],[1797168240,0.00116622,0.00118222,0.00116321,0.00117688,486],[1797168300,0.00117688,0.00117826,0.0011609,0.00116175,459],[1797168360,0.00116175,0.00116957,0.0011137,0.0011561,5928],[1797168420,0.0011561,0.00115638,0.00110647,0.00110647,4436],[1797168480,0.00110647,0.00119016,0.00110647,0.00117461,4161],[1797168540,0.00117461,0.00118402,0.00115957,0.00117508,967],[1797168600,0.00117508,0.00117895,0.00115874,0.00116477,774],[1797168660,0.00116477,0.00117699,0.00115204,0.0011644,830],[1797168720,0.0011644,0.0011644,0.00114404,0.00114404,474],[1797168780,0.00114404,0.00115719,0.0011132,0.00113254,3201],[1797168840,0.00113254,0.00115299,0.00109984,0.00110246,2283],[1797168900,0.00110246,0.00113908,0.00109867,0.00112464,1685],[1797168960,0.00112464,0.00113764,0.0011125,0.00112465,576],[1797169020,0.00112465,0.00112587,0.00110515,0.00111842,391],[1797169080,0.00111842,0.00111917,0.00110236,0.00110624,477],[1797169140,0.00110624,0.00112332,0.00109702,0.00110471,1158],[1797169200,0.00110471,0.0011171,0.00108889,0.00110212,1042],[1797169260,0.00110212,0.00111363,0.00107496,0.00110002,1788],[1797169320,0.00110002,0.00113841,0.00109526,0.00112594,914],[1797169380,0.00112594,0.00113779,0.00100433,0.00112432,459],[1797169440,0.00112432,0.00112599,0.00111016,0.00111298,296],[1797169500,0.00111298,0.00118465,0.00111262,0.0011624,3224],[1797169560,0.0011624,0.00119332,0.00116215,0.00117282,2529],[1797169620,0.00117282,0.00119856,0.0011694,0.00119137,992],[1797169680,0.00119137,0.00119525,0.0011741,0.00118963,1096],[1797169740,0.00118963,0.00119005,0.00116404,0.0011782,688],[1797169800,0.0011782,0.00118534,0.00116374,0.00118164,801],[1797169860,0.00118164,0.00120442,0.00116433,0.00119615,1724],[1797169920,0.00119615,0.00120682,0.00116766,0.00118487,3079],[1797169980,0.00118487,0.00118487,0.00116341,0.00116732,447],[1797170040,0.00116732,0.00121601,0.00116697,0.00119636,1850],[1797170100,0.00119636,0.00121379,0.0011867,0.00119993,1217],[1797170160,0.00119993,0.00121409,0.00118471,0.00120221,1639],[1797170220,0.00120221,0.00121786,0.00118837,0.00119967,1425],[1797170280,0.00119967,0.00124931,0.00119967,0.00123152,2108],[1797170340,0.00123152,0.00127086,0.00121656,0.00121656,5735],[1797170400,0.00121656,0.00124139,0.0012106,0.00121915,1772],[1797170460,0.00121915,0.001251,0.00120694,0.00125042,1254],[1797170520,0.00125042,0.00127171,0.00123431,0.00123636,2870],[1797170580,0.00123636,0.00127807,0.00123593,0.00127223,1976],[1797170640,0.00127223,0.00132503,0.001243,0.001294,4397],[1797170700,0.001294,0.00133884,0.00129341,0.00130392,3123],[1797170760,0.00130392,0.00133438,0.00129142,0.00132899,2234],[1797170820,0.00132899,0.00132899,0.00127354,0.0012872,1346],[1797170880,0.0012872,0.00129888,0.00127205,0.00128485,986],[1797170940,0.00128485,0.00133185,0.00128089,0.00130067,2636],[1797171000,0.00130067,0.00132051,0.00127984,0.00127984,2248],[1797171060,0.00127984,0.00130999,0.00126022,0.00128966,2304],[1797171120,0.00128966,0.00130821,0.00126775,0.00127954,1211],[1797171180,0.00127954,0.00130455,0.00126702,0.00126859,1420],[1797171240,0.00126859,0.00128265,0.00125873,0.0012722,836],[1797171300,0.0012722,0.00127931,0.00124572,0.00125955,1263],[1797171360,0.00125955,0.00126631,0.00123735,0.00124443,1033],[1797171420,0.00124443,0.00128365,0.00124161,0.00126992,1112],[1797171480,0.00126992,0.00127912,0.00125583,0.00125734,649],[1797171540,0.00125734,0.00128021,0.00124823,0.00127297,1569],[1797171600,0.00127297,0.00128753,0.00125081,0.00126412,1472],[1797171660,0.00126412,0.0012772,0.00119801,0.00126907,5680],[1797171720,0.00126907,0.00127069,0.00122317,0.00122899,2945],[1797171780,0.00122899,0.00124175,0.00120052,0.00121385,1362],[1797171840,0.00121385,0.00122116,0.00119784,0.00121465,949],[1797171900,0.00121465,0.00121721,0.00119402,0.00120842,1167],[1797171960,0.00120842,0.00121736,0.00118372,0.00121382,1183],[1797172020,0.00121382,0.00124854,0.00119705,0.00120453,3360],[1797172080,0.00120453,0.00122648,0.00118835,0.00120537,2758],[1797172140,0.00120537,0.00120646,0.00116121,0.00117636,2521],[1797172200,0.00117636,0.00118218,0.00114577,0.00116231,1872],[1797172260,0.00116231,0.00117712,0.00114822,0.00117712,514],[1797172320,0.00117712,0.00120495,0.00116348,0.00120377,1177],[1797172380,0.00120377,0.00120702,0.00118804,0.00120124,553],[1797172440,0.00120124,0.00122037,0.00118466,0.00120962,1908],[1797172500,0.00120962,0.00120962,0.00117981,0.00119501,684],[1797172560,0.00119501,0.00119591,0.00117764,0.00117764,296],[1797172620,0.00117764,0.00119313,0.00116561,0.00117909,560],[1797172680,0.00117909,0.0011797,0.00115614,0.00115913,1313],[1797172740,0.00115913,0.00118208,0.00115864,0.00116886,758],[1797172800,0.00116886,0.00120305,0.00116783,0.0012021,827],[1797172860,0.0012021,0.00124053,0.00118835,0.00122628,1653],[1797172920,0.00122628,0.00122646,0.00120559,0.00120807,412],[1797172980,0.00120807,0.00122971,0.00120778,0.00121629,454],[1797173040,0.00121629,0.00123289,0.00121586,0.00121876,274],[1797173100,0.00121876,0.00123419,0.00121411,0.00123281,453],[1797173160,0.00123281,0.00123654,0.0012116,0.00122469,793],[1797173220,0.00122469,0.00122592,0.00120515,0.00120515,466],[1797173280,0.00120515,0.0012233,0.00119513,0.0012233,1489],[1797173340,0.0012233,0.0012247,0.00120064,0.00120131,536],[1797173400,0.00120131,0.00121498,0.00119933,0.00120006,176],[1797173460,0.00120006,0.00121449,0.00119532,0.00120989,505],[1797173520,0.00120989,0.00124315,0.0011962,0.00124137,947],[1797173580,0.00124137,0.00124137,0.00122154,0.00122693,419],[1797173640,0.00122693,0.00124208,0.00122578,0.00122895,331],[1797173700,0.00122895,0.00126279,0.00122589,0.00126235,815],[1797173760,0.00126235,0.00126485,0.00123708,0.00125174,946],[1797173820,0.00125174,0.00125178,0.00122305,0.00122322,654],[1797173880,0.00122322,0.0012413,0.00122075,0.00122483,328],[1797173940,0.00122483,0.00124013,0.00122204,0.00122685,281],[1797174000,0.00122685,0.00126204,0.00122678,0.00124503,933],[1797174060,0.00124503,0.00125684,0.0012341,0.001247,675],[1797174120,0.001247,0.00125744,0.00122985,0.00124163,625],[1797174180,0.00124163,0.00126029,0.00122537,0.00123715,759],[1797174240,0.00123715,0.00123741,0.00122309,0.00123646,104],[1797174300,0.00123646,0.00123826,0.00121613,0.00123086,563],[1797174360,0.00123086,0.00124826,0.00121802,0.0012457,705],[1797174420,0.0012457,0.00124576,0.00122736,0.00122773,269]]},{"sym":"JOB","name":"DogWifJob","pool":"HAUVBmNthCFmG9SRXMvZ1GAXNpU955hkPdSAsC2cx4C8","mint":"9Pq7a\u2026uypump","reserveUsd":157916,"fdvUsd":1842417,"top10":11.44,"mintRevoked":true,"freezeRevoked":true,"lpCanonical":true,"candles":[[1797163740,0.00205817,0.00205817,0.00203396,0.00203584,379],[1797163800,0.00203584,0.00205252,0.00202582,0.00202582,295],[1797163860,0.00202582,0.00204084,0.00201483,0.00201491,330],[1797163920,0.00201491,0.00203461,0.00201044,0.00201044,177],[1797163980,0.00201044,0.00203103,0.00200749,0.00202786,293],[1797164040,0.00202786,0.00202947,0.00199813,0.00201779,343],[1797164100,0.00201779,0.00202291,0.00200243,0.00200243,216],[1797164160,0.00200243,0.00202994,0.00200143,0.00200305,360],[1797164220,0.00200305,0.00201729,0.00199002,0.00199002,262],[1797164280,0.00199002,0.00203885,0.00199002,0.00201891,736],[1797164340,0.00201891,0.00204536,0.00199727,0.00199727,1159],[1797164400,0.00199727,0.00201706,0.00199203,0.00199439,317],[1797164460,0.00199439,0.00205327,0.00199439,0.0020463,1047],[1797164520,0.0020463,0.00205045,0.00202804,0.0020295,196],[1797164580,0.0020295,0.00205259,0.00202632,0.00203253,351],[1797164640,0.00203253,0.00204884,0.00201894,0.00203882,389],[1797164700,0.00203882,0.00204227,0.0020091,0.00204227,525],[1797164760,0.00204227,0.00204552,0.00201831,0.00201831,305],[1797164820,0.00201831,0.00205333,0.00201831,0.00205333,361],[1797164880,0.00205333,0.00205333,0.00202308,0.002033,538],[1797164940,0.002033,0.00205419,0.00202671,0.00204738,556],[1797165000,0.00204738,0.00204973,0.0020227,0.0020227,482],[1797165060,0.0020227,0.00204137,0.00201078,0.00201092,436],[1797165120,0.00201092,0.00202979,0.00200493,0.00202917,238],[1797165180,0.00202917,0.00203075,0.00199223,0.00201629,542],[1797165240,0.00201629,0.00201779,0.00199573,0.00201497,240],[1797165300,0.00201497,0.00201771,0.00199755,0.00201562,152],[1797165360,0.00201562,0.00202167,0.00199672,0.00200251,208],[1797165420,0.00200251,0.00202316,0.00198934,0.00201186,399],[1797165480,0.00201186,0.00202937,0.00199334,0.00200989,391],[1797165540,0.00200989,0.00203019,0.0020004,0.00201955,647],[1797165600,0.00201955,0.00202166,0.00199307,0.00199333,347],[1797165660,0.00199333,0.00202203,0.00199333,0.00200051,286],[1797165720,0.00200051,0.00202053,0.00200021,0.00200021,95],[1797165780,0.00200021,0.00202669,0.00200021,0.0020058,225],[1797165840,0.0020058,0.00203032,0.0020058,0.00203032,230],[1797165900,0.00203032,0.00204381,0.00202421,0.00204372,352],[1797165960,0.00204372,0.00204372,0.00201473,0.00203398,278],[1797166020,0.00203398,0.00203398,0.00199555,0.00199622,442],[1797166080,0.00199622,0.00201714,0.00199161,0.00201714,273],[1797166140,0.00201714,0.00201714,0.00199293,0.00199293,139],[1797166200,0.00199293,0.00201744,0.00199275,0.00199312,253],[1797166260,0.00199312,0.00200034,0.00198505,0.00200034,270],[1797166320,0.00200034,0.00200034,0.0019706,0.00198857,314],[1797166380,0.00198857,0.00198857,0.00195148,0.0019691,622],[1797166440,0.0019691,0.0019691,0.00191478,0.00193308,835],[1797166500,0.00193308,0.00194545,0.00191799,0.00191799,666],[1797166560,0.00191799,0.00195984,0.00191799,0.00195984,628],[1797166620,0.00195984,0.00196014,0.0019388,0.00194033,284],[1797166680,0.00194033,0.00195838,0.00193498,0.00195215,244],[1797166740,0.00195215,0.00195215,0.00192436,0.00192436,324],[1797166800,0.00192436,0.00197078,0.0019232,0.001942,871],[1797166860,0.001942,0.00196799,0.001942,0.00194693,299],[1797166920,0.00194693,0.00195439,0.00192669,0.00193094,827],[1797166980,0.00193094,0.00193094,0.00191154,0.00191154,309],[1797167040,0.00191154,0.00191254,0.00188828,0.00188828,511],[1797167100,0.00188828,0.00190666,0.00188038,0.00188754,400],[1797167160,0.00188754,0.00190597,0.001853,0.001853,765],[1797167220,0.001853,0.00187268,0.00185137,0.00187268,215],[1797167280,0.00187268,0.00188761,0.00185633,0.0018647,541],[1797167340,0.0018647,0.00188165,0.00184103,0.00186138,840],[1797167400,0.00186138,0.00187827,0.00183936,0.00185228,1094],[1797167460,0.00185228,0.00187976,0.00185171,0.00187976,333],[1797167520,0.00187976,0.00188136,0.00185466,0.00185704,360],[1797167580,0.00185704,0.00190458,0.00185704,0.00189863,857],[1797167640,0.00189863,0.00190401,0.00188046,0.00188121,289],[1797167700,0.00188121,0.00189873,0.00186354,0.00186354,540],[1797167760,0.00186354,0.00187595,0.00183385,0.0018447,848],[1797167820,0.0018447,0.0018447,0.00179622,0.00183282,1309],[1797167880,0.00183282,0.00183693,0.00181238,0.00183693,257],[1797167940,0.00183693,0.00184439,0.00182663,0.00184439,177],[1797168000,0.00184439,0.00186907,0.0018247,0.00183558,1278],[1797168060,0.00183558,0.00185508,0.00182983,0.00183558,389],[1797168120,0.00183558,0.00185711,0.00183416,0.00183814,351],[1797168180,0.00183814,0.00185581,0.00183559,0.00185581,241],[1797168240,0.00185581,0.00185675,0.00183108,0.0018485,249],[1797168300,0.0018485,0.00185167,0.00182919,0.00183096,443],[1797168360,0.00183096,0.00186159,0.00183096,0.00184411,276],[1797168420,0.00184411,0.00187383,0.00184411,0.00187354,433],[1797168480,0.00187354,0.00187354,0.00183073,0.00183073,903],[1797168540,0.00183073,0.00184643,0.00182303,0.00182303,264],[1797168600,0.00182303,0.00184161,0.00181985,0.00182384,624],[1797168660,0.00182384,0.00183333,0.00180572,0.00180572,345],[1797168720,0.00180572,0.00183826,0.00180572,0.00181194,694],[1797168780,0.00181194,0.00183829,0.00180337,0.00183829,497],[1797168840,0.00183829,0.00184887,0.00181597,0.0018357,576],[1797168900,0.0018357,0.00184629,0.00181527,0.00182922,436],[1797168960,0.00182922,0.00184245,0.00181601,0.00183431,380],[1797169020,0.00183431,0.00183652,0.00181582,0.00181684,163],[1797169080,0.00181684,0.00183657,0.00181358,0.00183496,314],[1797169140,0.00183496,0.00183496,0.00180407,0.00180407,303],[1797169200,0.00180407,0.00182448,0.00178899,0.00178899,619],[1797169260,0.00178899,0.00182099,0.00178616,0.00180306,618],[1797169320,0.00180306,0.00181951,0.00179107,0.00180899,349],[1797169380,0.00180899,0.00183281,0.00179481,0.00181374,1057],[1797169440,0.00181374,0.00181852,0.00179696,0.00179783,523],[1797169500,0.00179783,0.00183351,0.00179482,0.00183351,639],[1797169560,0.00183351,0.00183351,0.00177062,0.00177062,1113],[1797169620,0.00177062,0.00177892,0.00174749,0.00177139,1061],[1797169680,0.00177139,0.00180528,0.00175423,0.00180312,1162],[1797169740,0.00180312,0.00181697,0.00167765,0.00178751,68874],[1797169800,0.00178751,0.00187744,0.00171944,0.00187744,6569],[1797169860,0.00187744,0.00195478,0.00187726,0.00189598,2990],[1797169920,0.00189598,0.00196911,0.00189598,0.00191973,4269],[1797169980,0.00191973,0.00194242,0.0018917,0.00193459,3522],[1797170040,0.00193459,0.00193459,0.00182673,0.00184976,2505],[1797170100,0.00184976,0.0018592,0.00179649,0.00179926,2720],[1797170160,0.00179926,0.00181104,0.00172894,0.00177661,4761],[1797170220,0.00177661,0.00178919,0.0017349,0.00177158,3984],[1797170280,0.00177158,0.0018077,0.00174534,0.0018077,2596],[1797170340,0.0018077,0.00182742,0.00179035,0.00179035,2466],[1797170400,0.00179035,0.00179651,0.00175139,0.00177791,2273],[1797170460,0.00177791,0.001822,0.00174595,0.00177206,3060],[1797170520,0.00177206,0.00181414,0.00170217,0.001722,4940],[1797170580,0.001722,0.00177986,0.00171771,0.0017589,2413],[1797170640,0.0017589,0.00177007,0.00173628,0.00175195,1562],[1797170700,0.00175195,0.00179601,0.00175195,0.00175476,1709],[1797170760,0.00175476,0.00177927,0.00174372,0.00175558,1080],[1797170820,0.00175558,0.00176631,0.00171212,0.00176213,1864],[1797170880,0.00176213,0.00176712,0.00173174,0.00176712,1118],[1797170940,0.00176712,0.00183818,0.00176712,0.00177415,2754],[1797171000,0.00177415,0.00179245,0.00174917,0.00178597,1183],[1797171060,0.00178597,0.00181696,0.0017671,0.00177967,1281],[1797171120,0.00177967,0.00180348,0.00174413,0.00180348,2249],[1797171180,0.00180348,0.00183043,0.00172949,0.00172949,3828],[1797171240,0.00172949,0.00176798,0.0017051,0.0017468,2085],[1797171300,0.0017468,0.00175815,0.00170179,0.00171745,1584],[1797171360,0.00171745,0.0017598,0.00169538,0.00175499,4302],[1797171420,0.00175499,0.00178023,0.00170695,0.00172526,2387],[1797171480,0.00172526,0.00178142,0.00172044,0.00178142,1610],[1797171540,0.00178142,0.00178142,0.00173365,0.00173369,2353],[1797171600,0.00173369,0.00174751,0.00171188,0.00171804,1176],[1797171660,0.00171804,0.00174151,0.00171139,0.00174151,809],[1797171720,0.00174151,0.00177645,0.0017278,0.00177645,873],[1797171780,0.00177645,0.00179808,0.00176369,0.00177825,688],[1797171840,0.00177825,0.00178175,0.00174907,0.00175598,1679],[1797171900,0.00175598,0.00184014,0.00173114,0.00176609,3972],[1797171960,0.00176609,0.00183488,0.0017398,0.00175832,3665],[1797172020,0.00175832,0.00181409,0.0017446,0.00176292,3858],[1797172080,0.00176292,0.00182537,0.00175109,0.00182537,1391],[1797172140,0.00182537,0.00182753,0.00179229,0.00179565,1228],[1797172200,0.00179565,0.00183315,0.00178941,0.00182332,1387],[1797172260,0.00182332,0.00182332,0.00179882,0.00181828,557],[1797172320,0.00181828,0.00181828,0.00176299,0.00177987,833],[1797172380,0.00177987,0.00177987,0.00172659,0.00177417,2562],[1797172440,0.00177417,0.00179589,0.00173029,0.00176685,2865],[1797172500,0.00176685,0.00180579,0.00176644,0.00178797,2832],[1797172560,0.00178797,0.00179959,0.0017507,0.0017507,2122],[1797172620,0.0017507,0.00180568,0.00172521,0.00176468,4228],[1797172680,0.00176468,0.00178346,0.00175052,0.00178346,524],[1797172740,0.00178346,0.00180555,0.00178345,0.00178345,611],[1797172800,0.00178345,0.0018146,0.00178345,0.0018146,338],[1797172860,0.0018146,0.00182526,0.00179193,0.00180957,815],[1797172920,0.00180957,0.00182616,0.00177845,0.00179707,1911],[1797172980,0.00179707,0.00183049,0.00178271,0.00183049,1366],[1797173040,0.00183049,0.00190233,0.00181452,0.00189291,4784],[1797173100,0.00189291,0.00193672,0.00187665,0.00193672,2738],[1797173160,0.00193672,0.00193672,0.00189397,0.00191526,563],[1797173220,0.00191526,0.00191677,0.00189021,0.00191099,570],[1797173280,0.00191099,0.0019124,0.00189044,0.00191197,287],[1797173340,0.00191197,0.00191902,0.00189385,0.00191642,557],[1797173400,0.00191642,0.00191974,0.00187875,0.00189569,799],[1797173460,0.00189569,0.00191249,0.00187395,0.00191249,669],[1797173520,0.00191249,0.00194781,0.00191249,0.00192124,1404],[1797173580,0.00192124,0.00193753,0.00191402,0.00193753,410],[1797173640,0.00193753,0.00193805,0.00190801,0.00192832,272],[1797173700,0.00192832,0.00193156,0.00189899,0.00190098,686],[1797173760,0.00190098,0.0019261,0.00189379,0.00189381,655],[1797173820,0.00189381,0.00194636,0.00189304,0.00194636,915],[1797173880,0.00194636,0.0019501,0.00191728,0.00194047,549],[1797173940,0.00194047,0.00194209,0.00192128,0.00192128,413],[1797174000,0.00192128,0.00194106,0.00191096,0.0019172,1088],[1797174060,0.0019172,0.00192623,0.00190181,0.00192623,193],[1797174120,0.00192623,0.00193515,0.00191019,0.0019281,291],[1797174180,0.0019281,0.0019281,0.0018959,0.00189629,350],[1797174240,0.00189629,0.00191617,0.0018759,0.00189746,650],[1797174300,0.00189746,0.00190498,0.00187943,0.00188713,209],[1797174360,0.00188713,0.00191104,0.00188713,0.00189143,307],[1797174420,0.00189143,0.00190932,0.00187589,0.00189543,392],[1797174480,0.00189543,0.00190052,0.00187894,0.00190052,151]]},{"sym":"BRUME","name":"BRUME","pool":"A98T6KbEJwYEdeQu9D5xr8nXraRRhR8PrivxSZiTssFm","mint":"6rSz9\u2026VHrZpump","reserveUsd":26760,"fdvUsd":152761,"top10":32.14,"mintRevoked":true,"freezeRevoked":true,"lpCanonical":true,"candles":[[1797163740,0.000158739,0.000195299,0.000148799,0.000181405,16403],[1797163800,0.000181405,0.000220709,0.000175496,0.000206972,8793],[1797163860,0.000206972,0.000208375,0.000188457,0.000191101,6411],[1797163920,0.000191101,0.000216877,0.000186217,0.000186217,5907],[1797163980,0.000186217,0.000196552,0.00017651,0.000180274,3664],[1797164040,0.000180274,0.000228425,0.000161013,0.000212704,12637],[1797164100,0.000212704,0.000229475,0.000208681,0.00021603,6677],[1797164160,0.00021603,0.000221628,0.000196157,0.000196157,2343],[1797164220,0.000196157,0.000217118,0.000183238,0.000202241,7016],[1797164280,0.000202241,0.000229847,0.000198247,0.000212808,7067],[1797164340,0.000212808,0.000233429,0.000207679,0.000233107,4782],[1797164400,0.000233107,0.000233498,0.000218624,0.000229858,3522],[1797164460,0.000229858,0.000264355,0.000210685,0.000247337,6233],[1797164520,0.000247337,0.000255342,0.000224761,0.000230251,4334],[1797164580,0.000230251,0.000250226,0.000229866,0.000240325,2164],[1797164640,0.000240325,0.000266515,0.000240076,0.000252446,3829],[1797164700,0.000252446,0.000268095,0.000239609,0.000243035,5731],[1797164760,0.000243035,0.000243084,0.000204178,0.000204178,3716],[1797164820,0.000204178,0.000215639,0.000141165,0.000157489,8810],[1797164880,0.000157489,0.000160898,0.000106678,0.000133918,32509],[1797164940,0.000133918,0.000160557,0.000118472,0.000142764,12939],[1797165000,0.000142764,0.000196625,0.000136214,0.000169929,12341],[1797165060,0.000169929,0.000172509,0.000146572,0.000150981,4939],[1797165120,0.000150981,0.000164979,0.000143843,0.000161879,3382],[1797165180,0.000161879,0.000166357,0.000142078,0.000152368,3448],[1797165240,0.000152368,0.000174283,0.00014636,0.000168594,4030],[1797165300,0.000168594,0.000168594,0.000139569,0.000156145,5278],[1797165360,0.000156145,0.000159631,0.000143032,0.000148339,1381],[1797165420,0.000148339,0.000148339,0.000127368,0.000132625,3259],[1797165480,0.000132625,0.000134267,9.837e-05,0.00011667,13919],[1797165540,0.00011667,0.000118727,0.00010496,0.000115294,5549],[1797165600,0.000115294,0.000115532,8.4352e-05,0.000100417,13794],[1797165660,0.000100417,0.000115499,9.3053e-05,0.000110282,4968],[1797165720,0.000110282,0.000111204,0.000102929,0.000103999,985],[1797165780,0.000103999,0.000107955,0.000100336,0.000103702,1514],[1797165840,0.000103702,0.000103702,9.0212e-05,0.000100278,5276],[1797165900,0.000100278,0.000115208,9.9702e-05,0.000108576,2483],[1797165960,0.000108576,0.000115974,0.000106088,0.000111592,2930],[1797166020,0.000111592,0.000118838,0.000106123,0.000107024,2797],[1797166080,0.000107024,0.000113913,0.000107024,0.000110228,1290],[1797166140,0.000110228,0.000110228,0.000102108,0.000104651,1729],[1797166200,0.000104651,0.000116513,0.000102022,0.000114834,1526],[1797166260,0.000114834,0.000117096,0.000110521,0.000111776,858],[1797166320,0.000111776,0.00011781,0.000109011,0.000115125,761],[1797166380,0.000115125,0.000117864,0.000111525,0.000115495,972],[1797166440,0.000115495,0.000120847,0.000105878,0.000113556,2588],[1797166500,0.000113556,0.000124555,9.4196e-05,9.7129e-05,6724],[1797166560,9.7129e-05,0.000125787,9.7129e-05,0.000109089,4885],[1797166620,0.000109089,0.000110022,0.000106393,0.000106768,807],[1797166680,0.000106768,0.000107342,9.9738e-05,0.000102959,814],[1797166740,0.000102959,0.000105283,9.4591e-05,9.4951e-05,1873],[1797166800,9.4951e-05,9.6909e-05,5.8693e-05,7.4081e-05,11753],[1797166860,7.4081e-05,7.7518e-05,6.5185e-05,6.6066e-05,4304],[1797166920,6.6066e-05,6.7865e-05,5.4985e-05,5.6217e-05,6407],[1797166980,5.6217e-05,6.0967e-05,4.9844e-05,5.3411e-05,3834],[1797167040,5.3411e-05,6.5724e-05,5.2242e-05,6.1289e-05,5624],[1797167100,6.1289e-05,6.2988e-05,5.8468e-05,6.0321e-05,1297],[1797167160,6.0321e-05,6.1596e-05,5.2631e-05,5.5484e-05,1905],[1797167220,5.5484e-05,5.7052e-05,3.8403e-05,3.8839e-05,4879],[1797167280,3.8839e-05,4.2183e-05,3.3517e-05,4.0681e-05,4221],[1797167340,4.0681e-05,4.3324e-05,3.6935e-05,3.8725e-05,1847],[1797167400,3.8725e-05,4.5432e-05,3.8149e-05,4.1864e-05,3098],[1797167460,4.1864e-05,4.3742e-05,4.0562e-05,4.0936e-05,938],[1797167520,4.0936e-05,4.5853e-05,4.0517e-05,4.2556e-05,1715],[1797167580,4.2556e-05,4.6464e-05,3.9661e-05,4.4531e-05,1578],[1797167640,4.4531e-05,4.5795e-05,3.7831e-05,3.8286e-05,1410],[1797167700,3.8286e-05,3.9245e-05,3.8024e-05,3.8395e-05,221],[1797167760,3.8395e-05,3.9145e-05,3.6831e-05,3.9145e-05,640],[1797167820,3.9145e-05,3.9213e-05,3.7668e-05,3.8433e-05,216],[1797167880,3.8433e-05,4.1143e-05,3.755e-05,4.042e-05,705],[1797167940,4.042e-05,4.2009e-05,4.0088e-05,4.1178e-05,634],[1797168000,4.1178e-05,4.2971e-05,3.8429e-05,4.2532e-05,708],[1797168060,4.2532e-05,4.3445e-05,3.791e-05,3.8238e-05,1151],[1797168120,3.8238e-05,3.9497e-05,3.5859e-05,3.766e-05,1150],[1797168180,3.766e-05,4.0649e-05,3.752e-05,4.0136e-05,360],[1797168240,4.0136e-05,4.0213e-05,3.823e-05,3.9669e-05,306],[1797168300,3.9669e-05,4.0746e-05,3.0322e-05,3.0444e-05,2110],[1797168360,3.0444e-05,3.5865e-05,3.0163e-05,3.3903e-05,1545],[1797168420,3.3903e-05,3.7199e-05,3.3348e-05,3.4033e-05,1060],[1797168480,3.4033e-05,3.9244e-05,3.3433e-05,3.8967e-05,713],[1797168540,3.8967e-05,3.8967e-05,3.6441e-05,3.6892e-05,202],[1797168600,3.6892e-05,3.8512e-05,3.5384e-05,3.7779e-05,583],[1797168660,3.7779e-05,3.9419e-05,3.7779e-05,3.9293e-05,265],[1797168720,3.9293e-05,3.9791e-05,3.7099e-05,3.8332e-05,677],[1797168780,3.8332e-05,4.4986e-05,3.8063e-05,4.3652e-05,1208],[1797168840,4.3652e-05,4.9522e-05,4.3311e-05,4.6355e-05,1654],[1797168900,4.6355e-05,4.7029e-05,4.5523e-05,4.6473e-05,305],[1797168960,4.6473e-05,4.6473e-05,4.2411e-05,4.4333e-05,1068],[1797169020,4.4333e-05,4.5194e-05,4.4099e-05,4.5071e-05,135],[1797169080,4.5071e-05,4.6766e-05,4.5071e-05,4.5476e-05,234],[1797169140,4.5476e-05,5.3373e-05,4.4649e-05,4.6318e-05,1693],[1797169200,4.6318e-05,4.6987e-05,3.4593e-05,3.7633e-05,2445],[1797169260,3.7633e-05,4.0236e-05,3.4963e-05,3.7911e-05,1087],[1797169320,3.7911e-05,4.1677e-05,3.7911e-05,4.0349e-05,503],[1797169380,4.0349e-05,4.0795e-05,3.8931e-05,3.9353e-05,349],[1797169440,3.9353e-05,4.1439e-05,3.9e-05,4.0817e-05,224],[1797169500,4.0817e-05,4.1726e-05,4.0817e-05,4.1142e-05,96],[1797169560,4.1142e-05,4.1142e-05,3.9288e-05,3.9288e-05,184],[1797169620,3.9288e-05,4.7246e-05,3.8551e-05,4.7246e-05,1115],[1797169680,4.7246e-05,5.0916e-05,4.4626e-05,5.0313e-05,1314],[1797169740,5.0313e-05,6.1757e-05,5.0313e-05,6.1578e-05,3162],[1797169800,6.1578e-05,8.0464e-05,5.5266e-05,7.291e-05,3174],[1797169860,7.291e-05,7.516e-05,6.7725e-05,6.8777e-05,2158],[1797169920,6.8777e-05,7.2628e-05,6.8148e-05,7.2189e-05,1104],[1797169980,7.2189e-05,7.5982e-05,6.9864e-05,7.0078e-05,1411],[1797170040,7.0078e-05,7.7443e-05,6.8949e-05,7.102e-05,1928],[1797170100,7.102e-05,8.0068e-05,7.102e-05,7.9964e-05,1372],[1797170160,7.9964e-05,8.1227e-05,7.7533e-05,7.7533e-05,623],[1797170220,7.7533e-05,8.0205e-05,7.0845e-05,7.1167e-05,1086],[1797170280,7.1167e-05,7.2177e-05,6.8096e-05,6.9251e-05,418],[1797170340,6.9251e-05,7.0736e-05,6.7419e-05,7.0471e-05,584],[1797170400,7.0471e-05,8.0885e-05,7.0125e-05,7.8437e-05,1194],[1797170460,7.8437e-05,9.2333e-05,7.8437e-05,9.1706e-05,915],[1797170520,9.1706e-05,9.715e-05,9.1363e-05,9.1363e-05,1006],[1797170580,9.1363e-05,9.8299e-05,8.9847e-05,9.6286e-05,829],[1797170640,9.6286e-05,9.8143e-05,8.8091e-05,9.6921e-05,1095],[1797170700,9.6921e-05,0.000113358,9.6828e-05,0.000112508,2454],[1797170760,0.000112508,0.000114273,0.000103117,0.000109422,2845],[1797170820,0.000109422,0.000110387,0.000102446,0.000106875,1357],[1797170880,0.000106875,0.000115963,0.000106875,0.000115963,1044],[1797170940,0.000115963,0.000141606,0.000115963,0.000136236,5049],[1797171000,0.000136236,0.000138032,0.000111111,0.000116208,4498],[1797171060,0.000116208,0.000120807,0.000102941,0.000109665,4748],[1797171120,0.000109665,0.000113146,0.000103436,0.000103971,826],[1797171180,0.000103971,0.000133705,0.000103265,0.000131948,4645],[1797171240,0.000131948,0.000131948,0.000120323,0.000120323,618],[1797171300,0.000120323,0.000129565,0.000117252,0.000127804,1141],[1797171360,0.000127804,0.000127804,0.00011731,0.000122487,686],[1797171420,0.000122487,0.000131234,0.000122487,0.000131013,1011],[1797171480,0.000131013,0.000143784,0.000120916,0.000135801,5104],[1797171540,0.000135801,0.000156291,0.000135801,0.000153891,2644],[1797171600,0.000153891,0.000178229,0.000151272,0.000168177,2874],[1797171660,0.000168177,0.000176777,0.000144539,0.000145144,6381],[1797171720,0.000145144,0.000156968,0.000145144,0.00015368,1277],[1797171780,0.00015368,0.00015368,0.000134613,0.000137972,2379],[1797171840,0.000137972,0.000141979,0.000133058,0.000133058,1092],[1797171900,0.000133058,0.000141054,0.000129294,0.000140835,1010],[1797171960,0.000140835,0.000141542,0.000128994,0.000136345,1069],[1797172020,0.000136345,0.000138061,0.000134031,0.000134031,173],[1797172080,0.000134031,0.000136088,0.000126011,0.000126411,1413],[1797172140,0.000126411,0.000136369,0.000110315,0.000117896,3311],[1797172200,0.000117896,0.000119867,0.000112559,0.000113333,1870],[1797172260,0.000113333,0.000119927,9.3209e-05,9.9799e-05,5064],[1797172320,9.9799e-05,0.000100966,9.0879e-05,9.668e-05,3589],[1797172380,9.668e-05,9.7582e-05,8.8093e-05,9.3908e-05,2395],[1797172440,9.3908e-05,9.5231e-05,9.2987e-05,9.499e-05,280],[1797172500,9.499e-05,9.6339e-05,9.2303e-05,9.4103e-05,539],[1797172560,9.4103e-05,9.4272e-05,8.8952e-05,9.1213e-05,1450],[1797172620,9.1213e-05,0.000108226,9.1213e-05,0.000101431,2172],[1797172680,0.000101431,0.000107622,0.000101431,0.000102312,886],[1797172740,0.000102312,0.000104154,9.7928e-05,9.865e-05,635],[1797172800,9.865e-05,0.000112099,9.6357e-05,0.000111097,1633],[1797172860,0.000111097,0.000114637,0.000109597,0.000113031,929],[1797172920,0.000113031,0.000128593,0.000113031,0.000126268,2064],[1797172980,0.000126268,0.000130115,0.000120377,0.000120377,1593],[1797173040,0.000120377,0.000125047,0.000120377,0.000123063,506],[1797173100,0.000123063,0.00012903,0.000117594,0.000125656,1504],[1797173160,0.000125656,0.000128107,0.000123428,0.000126717,592],[1797173220,0.000126717,0.000129593,0.000119415,0.000122478,857],[1797173280,0.000122478,0.000124934,0.00011935,0.000122941,664],[1797173340,0.000122941,0.000122941,0.000109089,0.000109089,811],[1797173400,0.000109089,0.000128371,0.000108411,0.000128371,1701],[1797173460,0.000128371,0.000133908,0.000125972,0.000129905,935],[1797173520,0.000129905,0.000134423,0.000128041,0.00013256,623],[1797173580,0.00013256,0.000161968,0.000128884,0.0001533,2201],[1797173640,0.0001533,0.00015608,0.000139861,0.000144228,2672],[1797173700,0.000144228,0.000152962,0.000142898,0.000146077,1716],[1797173760,0.000146077,0.000149648,0.000141843,0.000147983,1020],[1797173820,0.000147983,0.000148405,0.000134791,0.000136676,732],[1797173880,0.000136676,0.000153477,0.000124707,0.000151063,3229],[1797173940,0.000151063,0.00015327,0.000143648,0.000144365,1319],[1797174000,0.000144365,0.000162966,0.000144365,0.000161415,1179],[1797174060,0.000161415,0.000165135,0.000155012,0.000160908,999],[1797174120,0.000160908,0.000160908,0.000143233,0.000148108,1461],[1797174180,0.000148108,0.000149316,0.000139347,0.000144487,869],[1797174240,0.000144487,0.000158866,0.000142787,0.000158866,1347],[1797174300,0.000158866,0.000164669,0.000142386,0.000144936,1453],[1797174360,0.000144936,0.000158693,0.000139168,0.000153621,2103],[1797174420,0.000153621,0.000153853,0.000144572,0.000150123,689],[1797174480,0.000150123,0.000152882,0.000144226,0.000150266,794]]},{"sym":"FAUCAT","name":"FAUCAT","pool":"6uqhPBq53KRT2V4BTfTFg39SU8nw26ycEQrv9L7SB1cK","mint":"AUNQ\u2026DBEo","reserveUsd":24549,"fdvUsd":92738,"top10":36.46,"mintRevoked":true,"freezeRevoked":true,"lpCanonical":true,"candles":[[1797163740,7.2385e-05,7.4672e-05,7.2352e-05,7.2352e-05,615],[1797163800,7.2352e-05,7.5186e-05,7.2352e-05,7.4091e-05,354],[1797163860,7.4091e-05,7.5198e-05,7.3701e-05,7.38e-05,154],[1797163920,7.38e-05,7.524e-05,7.3239e-05,7.4179e-05,171],[1797163980,7.4179e-05,7.5304e-05,7.412e-05,7.412e-05,31],[1797164040,7.412e-05,7.5248e-05,7.3805e-05,7.4872e-05,55],[1797164100,7.4872e-05,7.5161e-05,7.3325e-05,7.348e-05,116],[1797164160,7.348e-05,7.4368e-05,7.3077e-05,7.4183e-05,78],[1797164220,7.4183e-05,7.4245e-05,7.298e-05,7.3018e-05,40],[1797164280,7.3018e-05,7.415e-05,7.3018e-05,7.4136e-05,11],[1797164340,7.4136e-05,7.5346e-05,7.1931e-05,7.3898e-05,706],[1797164400,7.3898e-05,7.4703e-05,7.327e-05,7.4328e-05,68],[1797164460,7.4328e-05,7.4328e-05,7.2251e-05,7.2342e-05,248],[1797164520,7.2342e-05,7.3343e-05,7.1778e-05,7.1965e-05,126],[1797164580,7.1965e-05,7.2828e-05,7.0121e-05,7.0335e-05,243],[1797164640,7.0335e-05,7.1543e-05,7.0182e-05,7.1149e-05,43],[1797164700,7.1149e-05,7.1149e-05,6.6773e-05,6.7278e-05,651],[1797164760,6.7278e-05,6.8378e-05,6.7008e-05,6.8243e-05,217],[1797164820,6.8243e-05,6.8547e-05,6.662e-05,6.7629e-05,250],[1797164880,6.7629e-05,6.8228e-05,6.6818e-05,6.8228e-05,159],[1797164940,6.8228e-05,6.8408e-05,6.6825e-05,6.6825e-05,70],[1797165000,6.6825e-05,6.8218e-05,6.6825e-05,6.8188e-05,146],[1797165060,6.8188e-05,6.9473e-05,6.729e-05,6.8819e-05,432],[1797165120,6.8819e-05,6.8819e-05,6.6577e-05,6.7681e-05,149],[1797165180,6.7681e-05,6.7681e-05,6.6259e-05,6.7276e-05,88],[1797165240,6.7276e-05,6.7969e-05,6.1729e-05,6.4902e-05,1149],[1797165300,6.4902e-05,6.5929e-05,6.4051e-05,6.5929e-05,78],[1797165360,6.5929e-05,6.6634e-05,6.521e-05,6.5479e-05,226],[1797165420,6.5479e-05,6.6628e-05,6.4458e-05,6.4458e-05,300],[1797165480,6.4458e-05,6.5402e-05,6.391e-05,6.4999e-05,129],[1797165540,6.4999e-05,6.5642e-05,6.4525e-05,6.4525e-05,227],[1797165600,6.4525e-05,6.5322e-05,6.4074e-05,6.5133e-05,98],[1797165660,6.5133e-05,6.5373e-05,6.3663e-05,6.3675e-05,124],[1797165720,6.3675e-05,6.4665e-05,6.3258e-05,6.3468e-05,97],[1797165780,6.3468e-05,6.4366e-05,6.3335e-05,6.4271e-05,40],[1797165840,6.4271e-05,6.4918e-05,6.279e-05,6.2796e-05,233],[1797165900,6.2796e-05,6.387e-05,6.2698e-05,6.379e-05,78],[1797165960,6.379e-05,6.379e-05,6.2608e-05,6.379e-05,187],[1797166020,6.379e-05,6.3873e-05,6.1336e-05,6.2274e-05,192],[1797166080,6.2274e-05,6.4307e-05,6.1892e-05,6.4307e-05,206],[1797166140,6.4307e-05,6.7324e-05,6.4307e-05,6.7242e-05,362],[1797166200,6.7242e-05,6.8262e-05,6.6309e-05,6.773e-05,289],[1797166260,6.773e-05,6.848e-05,6.67e-05,6.8081e-05,172],[1797166320,6.8081e-05,6.9397e-05,6.8081e-05,6.8342e-05,57],[1797166380,6.8342e-05,7.0111e-05,6.8191e-05,6.9182e-05,271],[1797166440,6.9182e-05,7.0138e-05,6.8282e-05,6.9225e-05,98],[1797166500,6.9225e-05,6.9265e-05,6.7843e-05,6.9122e-05,130],[1797166560,6.9122e-05,6.9363e-05,6.8081e-05,6.8102e-05,62],[1797166620,6.8102e-05,6.9222e-05,6.7916e-05,6.8875e-05,56],[1797166680,6.8875e-05,7.2384e-05,6.8037e-05,7.0214e-05,641],[1797166740,7.0214e-05,7.1303e-05,7.012e-05,7.012e-05,29],[1797166800,7.012e-05,7.507e-05,6.9824e-05,7.5035e-05,619],[1797166860,7.5035e-05,7.5819e-05,7.3912e-05,7.5819e-05,123],[1797166920,7.5819e-05,7.6665e-05,7.4628e-05,7.5645e-05,155],[1797166980,7.5645e-05,7.792e-05,7.3962e-05,7.6729e-05,535],[1797167040,7.6729e-05,7.8047e-05,7.6616e-05,7.8047e-05,198],[1797167100,7.8047e-05,7.8047e-05,7.5523e-05,7.6833e-05,183],[1797167160,7.6833e-05,7.7064e-05,7.5711e-05,7.5961e-05,73],[1797167220,7.5961e-05,7.6938e-05,7.5593e-05,7.6648e-05,83],[1797167280,7.6648e-05,7.732e-05,7.5656e-05,7.6997e-05,108],[1797167340,7.6997e-05,7.6997e-05,7.5622e-05,7.5641e-05,44],[1797167400,7.5641e-05,7.7009e-05,7.5576e-05,7.7009e-05,49],[1797167460,7.7009e-05,7.7421e-05,7.6046e-05,7.6396e-05,70],[1797167520,7.6396e-05,7.7463e-05,7.6129e-05,7.7192e-05,40],[1797167580,7.7192e-05,7.7516e-05,7.4439e-05,7.4439e-05,441],[1797167640,7.4439e-05,7.5732e-05,7.4186e-05,7.4286e-05,119],[1797167700,7.4286e-05,7.6558e-05,7.4286e-05,7.6558e-05,149],[1797167760,7.6558e-05,7.708e-05,7.5454e-05,7.5932e-05,81],[1797167820,7.5932e-05,7.6925e-05,7.581e-05,7.581e-05,18],[1797167880,7.581e-05,7.6217e-05,7.423e-05,7.4266e-05,166],[1797167940,7.4266e-05,7.4322e-05,7.1907e-05,7.2578e-05,388],[1797168000,7.2578e-05,7.3703e-05,7.1724e-05,7.2614e-05,776],[1797168060,7.2614e-05,7.2988e-05,7.0913e-05,7.103e-05,278],[1797168120,7.103e-05,7.194e-05,6.8833e-05,6.9068e-05,213],[1797168180,6.9068e-05,7.0051e-05,6.8779e-05,6.8779e-05,65],[1797168240,6.8779e-05,6.9939e-05,6.875e-05,6.9632e-05,50],[1797168300,6.9632e-05,6.9632e-05,6.4969e-05,6.6923e-05,824],[1797168360,6.6923e-05,6.6962e-05,6.3583e-05,6.4393e-05,605],[1797168420,6.4393e-05,6.4718e-05,6.2806e-05,6.4439e-05,371],[1797168480,6.4439e-05,6.8565e-05,6.3393e-05,6.7724e-05,495],[1797168540,6.7724e-05,6.8644e-05,6.7286e-05,6.7286e-05,97],[1797168600,6.7286e-05,7.3091e-05,6.7286e-05,7.1192e-05,520],[1797168660,7.1192e-05,7.218e-05,7.0727e-05,7.0727e-05,57],[1797168720,7.0727e-05,7.1579e-05,6.9114e-05,7.0136e-05,288],[1797168780,7.0136e-05,7.2456e-05,7.0136e-05,7.1443e-05,325],[1797168840,7.1443e-05,7.2281e-05,6.9871e-05,6.9871e-05,294],[1797168900,6.9871e-05,7.0786e-05,6.8027e-05,6.8205e-05,337],[1797168960,6.8205e-05,7.0275e-05,6.8043e-05,7.0275e-05,280],[1797169020,7.0275e-05,7.0275e-05,6.8328e-05,6.8328e-05,125],[1797169080,6.8328e-05,6.9739e-05,6.829e-05,6.9562e-05,85],[1797169140,6.9562e-05,7.1082e-05,6.8162e-05,7.1082e-05,281],[1797169200,7.1082e-05,7.12e-05,7.0076e-05,7.0177e-05,59],[1797169260,7.0177e-05,7.1093e-05,6.9902e-05,6.9902e-05,60],[1797169320,6.9902e-05,7.0812e-05,6.9665e-05,6.9694e-05,17],[1797169380,6.9694e-05,7.0865e-05,6.9629e-05,7.0865e-05,29],[1797169440,7.0865e-05,7.0865e-05,6.9672e-05,6.9708e-05,46],[1797169500,6.9708e-05,7.4153e-05,6.9615e-05,7.4119e-05,392],[1797169560,7.4119e-05,7.4966e-05,7.2928e-05,7.3949e-05,436],[1797169620,7.3949e-05,7.417e-05,7.27e-05,7.417e-05,133],[1797169680,7.417e-05,7.5045e-05,7.3644e-05,7.5045e-05,99],[1797169740,7.5045e-05,7.5045e-05,7.269e-05,7.3741e-05,268],[1797169800,7.3741e-05,7.3989e-05,7.2098e-05,7.3089e-05,221],[1797169860,7.3089e-05,7.3089e-05,7.0506e-05,7.1524e-05,321],[1797169920,7.1524e-05,7.2561e-05,7.0901e-05,7.0901e-05,145],[1797169980,7.0901e-05,7.1898e-05,6.9799e-05,7.0724e-05,185],[1797170040,7.0724e-05,7.1988e-05,6.9745e-05,7.1597e-05,189],[1797170100,7.1597e-05,7.1764e-05,7.0583e-05,7.0607e-05,82],[1797170160,7.0607e-05,7.1524e-05,7.0421e-05,7.0491e-05,29],[1797170220,7.0491e-05,7.1553e-05,6.9909e-05,6.9909e-05,61],[1797170280,6.9909e-05,7.0486e-05,6.9066e-05,6.9081e-05,71],[1797170340,6.9081e-05,7.0043e-05,6.8993e-05,7.0043e-05,17],[1797170400,7.0043e-05,7.0043e-05,6.882e-05,6.9807e-05,24],[1797170460,6.9807e-05,6.9909e-05,6.8201e-05,6.8201e-05,67],[1797170520,6.8201e-05,7.5244e-05,6.8172e-05,7.4136e-05,610],[1797170580,7.4136e-05,7.4671e-05,7.3448e-05,7.4642e-05,159],[1797170640,7.4642e-05,7.4642e-05,7.2102e-05,7.2202e-05,136],[1797170700,7.2202e-05,8.2008e-05,7.1806e-05,8.0543e-05,1950],[1797170760,8.0543e-05,8.2103e-05,7.8096e-05,8.1748e-05,1349],[1797170820,8.1748e-05,8.3339e-05,8.0075e-05,8.117e-05,671],[1797170880,8.117e-05,8.4604e-05,8.0783e-05,8.3767e-05,613],[1797170940,8.3767e-05,8.4332e-05,8.2167e-05,8.375e-05,306],[1797171000,8.375e-05,9.6368e-05,7.8828e-05,9.4358e-05,4240],[1797171060,9.4358e-05,9.7436e-05,8.9993e-05,8.9993e-05,1440],[1797171120,8.9993e-05,9.2678e-05,8.9415e-05,9.1772e-05,733],[1797171180,9.1772e-05,9.2555e-05,9.0259e-05,9.1007e-05,253],[1797171240,9.1007e-05,9.273e-05,8.8039e-05,8.8965e-05,1225],[1797171300,8.8965e-05,9.0239e-05,8.5743e-05,8.6641e-05,286],[1797171360,8.6641e-05,8.6707e-05,8.1698e-05,8.2882e-05,688],[1797171420,8.2882e-05,8.483e-05,8.0662e-05,8.3017e-05,685],[1797171480,8.3017e-05,8.3973e-05,8.1228e-05,8.1228e-05,421],[1797171540,8.1228e-05,9.2601e-05,8.1228e-05,9.0653e-05,2058],[1797171600,9.0653e-05,9.1646e-05,8.8686e-05,8.9601e-05,628],[1797171660,8.9601e-05,9.063e-05,8.701e-05,8.8156e-05,477],[1797171720,8.8156e-05,8.8215e-05,8.4719e-05,8.6338e-05,350],[1797171780,8.6338e-05,8.7372e-05,8.5032e-05,8.5412e-05,287],[1797171840,8.5412e-05,8.8629e-05,8.5334e-05,8.8323e-05,642],[1797171900,8.8323e-05,8.8642e-05,8.6922e-05,8.6922e-05,123],[1797171960,8.6922e-05,9.9053e-05,8.6612e-05,9.7991e-05,1963],[1797172020,9.7991e-05,0.000108545,9.7991e-05,0.000105624,4326],[1797172080,0.000105624,0.000108161,0.000104243,0.000107678,1212],[1797172140,0.000107678,0.000109999,0.000102784,0.000104551,2233],[1797172200,0.000104551,0.000107542,0.000103155,0.000107007,1165],[1797172260,0.000107007,0.000109652,0.00010548,0.000109506,818],[1797172320,0.000109506,0.000111726,0.000108057,0.000108057,740],[1797172380,0.000108057,0.000110938,0.000107997,0.000109249,290],[1797172440,0.000109249,0.000111205,0.000102667,0.000107554,1452],[1797172500,0.000107554,0.000109199,0.00010387,0.000106357,1286],[1797172560,0.000106357,0.000106357,9.955e-05,9.955e-05,656],[1797172620,9.955e-05,0.000101353,9.8803e-05,9.9634e-05,234],[1797172680,9.9634e-05,0.00010573,9.9543e-05,0.000102408,2044],[1797172740,0.000102408,0.000103668,0.000101035,0.000101035,407],[1797172800,0.000101035,0.000102456,0.00010025,0.000101694,177],[1797172860,0.000101694,0.000102043,9.8304e-05,9.9283e-05,347],[1797172920,9.9283e-05,9.9747e-05,9.637e-05,9.773e-05,229],[1797172980,9.773e-05,0.000100884,9.5191e-05,9.9573e-05,423],[1797173040,9.9573e-05,0.000100976,9.9163e-05,9.9163e-05,80],[1797173100,9.9163e-05,0.000102625,9.877e-05,9.8811e-05,608],[1797173160,9.8811e-05,0.000100137,9.6027e-05,9.6027e-05,376],[1797173220,9.6027e-05,9.7288e-05,9.5532e-05,9.6974e-05,188],[1797173280,9.6974e-05,9.7112e-05,9.4207e-05,9.4207e-05,576],[1797173340,9.4207e-05,9.9427e-05,9.2446e-05,9.6076e-05,1308],[1797173400,9.6076e-05,9.7799e-05,9.2903e-05,9.5906e-05,752],[1797173460,9.5906e-05,9.7341e-05,9.5224e-05,9.6659e-05,360],[1797173520,9.6659e-05,9.7633e-05,9.5662e-05,9.7385e-05,414],[1797173580,9.7385e-05,9.7422e-05,9.5355e-05,9.5355e-05,87],[1797173640,9.5355e-05,9.703e-05,9.5344e-05,9.5519e-05,75],[1797173700,9.5519e-05,9.604e-05,9.4557e-05,9.5953e-05,186],[1797173760,9.5953e-05,9.7246e-05,9.438e-05,9.7246e-05,147],[1797173820,9.7246e-05,9.7339e-05,9.5592e-05,9.7105e-05,101],[1797173880,9.7105e-05,9.784e-05,9.6091e-05,9.6169e-05,213],[1797173940,9.6169e-05,9.7538e-05,9.5574e-05,9.6882e-05,88],[1797174000,9.6882e-05,9.7009e-05,9.464e-05,9.4822e-05,187],[1797174060,9.4822e-05,9.8223e-05,9.4729e-05,9.8223e-05,202],[1797174120,9.8223e-05,9.8451e-05,9.6933e-05,9.6933e-05,72],[1797174180,9.6933e-05,9.8273e-05,9.5876e-05,9.5876e-05,90],[1797174240,9.5876e-05,0.000100305,9.5837e-05,0.000100028,279],[1797174300,0.000100028,0.000100446,9.851e-05,0.000100369,120],[1797174360,0.000100369,0.000101645,9.9407e-05,0.000101515,126],[1797174420,0.000101515,0.000101737,9.9196e-05,0.000100686,315],[1797174480,0.000100686,0.000100796,9.8058e-05,9.9348e-05,486]]}]};
+const LESSONS = {"breakdown":[["La técnica sola, sin ningún costo",137.37],["Bitso: comprar y vender SOL",-19.46],["Comisión de los pools",-65.02],["Slippage",-27.48],["Red de Solana y depósitos",-6.39],["Comisión de Phantom",-44.49]],"sampleFinal":974.53,"variants":[{"name":"Como el video","tag":"","s":974.53,"sT":22,"v":941.63,"vT":4},{"name":"Swap en Jupiter (hasta 0.5%) en vez de Phantom","tag":"general","s":992.58,"sT":22,"v":945.39,"vT":4},{"name":"Compras más chicas, 5% en vez de 10%","tag":"general","s":976.65,"sT":22,"v":961.35,"vT":4},{"name":"Comprar solo si subió en la última hora","tag":"mixto","s":938.15,"sT":15,"v":964.36,"vT":2},{"name":"Esperar 15 min para recomprar","tag":"mixto","s":949.73,"sT":8,"v":953.92,"vT":3},{"name":"Máximo 2 posiciones","tag":"mixto","s":976.54,"sT":11,"v":941.63,"vT":4},{"name":"Stop −15% y trailing tras +25%","tag":"sobreajuste","s":1069.83,"sT":12,"v":934.16,"vT":3},{"name":"Compras más grandes, 20%","tag":"general","s":963.82,"sT":22,"v":902.87,"vT":4},{"name":"Prudente: subida 1 h + Jupiter + espera 15 + máx 2 + 5%","tag":"general","s":978.24,"sT":3,"v":974.15,"vT":2},{"name":"No operar (solo entrar y salir)","tag":"ref","s":982.75,"sT":0,"v":982.75,"vT":0}],"prudent":{"trendOn":true,"phantomPct":0.5,"cooldownMin":15,"maxOpen":2,"sizePct":5}};
+const TARGET = "web"; // la compilación para GitHub Pages lo cambia a "web"
+
+const DEFAULTS = {
+  capitalMxn: 1000, sizePct: 10, hardStopPct: 8, trailActPct: 15, trailPct: 10, cooldownMin: 0, maxOpen: 5,
+  minVol1h: 40000, top10On: false, top10Max: 25,
+  goalOn: true, goalPct: 100, giveBackOn: true, giveBackPct: 50, giveBackMinGainPct: 10, maxLossOn: true, maxLossPct: 30, trendOn: false,
+  phantomOn: true, phantomPct: 0.85, slipPct: 0.5, priorityFeeSol: 0.0001, rentRecover: true, bitsoTakerPct: 0.78,
+  solMxnAsk: 1142.30, solMxnBid: 1141.48, solUsd: 57.59, usdMxn: 19.83, bitsoSolWithdraw: 0.00078, speiOutMxn: 0, baseFeeSol: 0.000005, rentSol: 0.00203928
+};
+const GROUPS = [
+  { title: "Tu dinero", items: [{ k: "capitalMxn", label: "Capital inicial", unit: "MXN", step: 100, min: 100 }] },
+  { title: "Reglas de saldo", items: [
+    { k: "goalOn", label: "Parar al llegar a la meta", check: true },
+    { k: "goalPct", label: "Meta de ganancia", unit: "%", step: 1, min: 1, help: "100% es duplicar. Al llegar vende todo y deja de operar." },
+    { k: "giveBackOn", label: "Parar si devuelve parte de lo ganado", check: true },
+    { k: "giveBackPct", label: "Ganancia que aceptas devolver", unit: "%", step: 5, min: 1, help: "Con 50%, si llegaste a +40% y bajas a +20%, se detiene." },
+    { k: "giveBackMinGainPct", label: "Solo cuenta después de ganar", unit: "%", step: 1, min: 0 },
+    { k: "maxLossOn", label: "Parar si pierde demasiado", check: true },
+    { k: "maxLossPct", label: "Pérdida máxima", unit: "%", step: 5, min: 1 }
+  ]},
+  { title: "Executor y Risk", items: [
+    { k: "sizePct", label: "Tamaño de cada compra", unit: "%", step: 1, min: 1 },
+    { k: "hardStopPct", label: "Stop duro", unit: "%", step: 1, min: 1 },
+    { k: "trailActPct", label: "Activar trailing al subir", unit: "%", step: 1, min: 1 },
+    { k: "trailPct", label: "Trailing bajo el máximo", unit: "%", step: 1, min: 1 },
+    { k: "cooldownMin", label: "Espera para recomprar", unit: "min", step: 1, min: 0, help: "El video no esperaba." },
+    { k: "maxOpen", label: "Posiciones a la vez", unit: "máx", step: 1, min: 1 }
+  ]},
+  { title: "Filter", items: [
+    { k: "minVol1h", label: "Volumen mínimo en 1 hora", unit: "USD", step: 5000, min: 0 },
+    { k: "top10On", label: "Descartar si 10 dueños concentran mucho", check: true, help: "En el video aparecía como no aplicado." },
+    { k: "top10Max", label: "Máximo de los 10 mayores dueños", unit: "%", step: 1, min: 1 },
+    { k: "trendOn", label: "Comprar solo si subió en la última hora", check: true, help: "Evita comprar una moneda que se está desplomando." }
+  ]},
+  { title: "Comisiones", items: [
+    { k: "phantomOn", label: "Cobrar la comisión del swap", check: true },
+    { k: "phantomPct", label: "Comisión del swap", unit: "%", step: 0.05, min: 0, help: "Phantom 0.85% (supuesto). Jupiter hasta 0.5%." },
+    { k: "slipPct", label: "Slippage extra por lado", unit: "%", step: 0.1, min: 0 },
+    { k: "priorityFeeSol", label: "Comisión de prioridad", unit: "SOL", step: 0.00005, min: 0 },
+    { k: "bitsoTakerPct", label: "Comisión de Bitso", unit: "%", step: 0.01, min: 0 },
+    { k: "rentRecover", label: "Recuperar el depósito de las cuentas de token", check: true }
+  ]}
+];
+const AGENTS = [
+  { k: "scout", name: "Scout", c: "var(--cyan)", unit: "pools vistos" },
+  { k: "filter", name: "Filter", c: "var(--amber)", unit: "aprobados" },
+  { k: "analyst", name: "Analyst", c: "var(--violet)", unit: "rankings" },
+  { k: "executor", name: "Executor", c: "var(--green)", unit: "órdenes" },
+  { k: "risk", name: "Risk", c: "var(--red)", unit: "alertas" },
+  { k: "logger", name: "Logger", c: "var(--slate)", unit: "entradas" }
+];
+const AG = {}; AGENTS.forEach(a => { AG[a.k] = a; });
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = String(text);
+  return e;
+}
+const nf2 = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nf0 = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 });
+const mxn = v => nf2.format(v) + " MXN";
+const usd = v => "US$" + nf2.format(v);
+const sgn = (v, f) => (v >= 0 ? "+" : "−") + f(Math.abs(v));
+const pct = v => sgn(v, x => x.toFixed(2)) + "%";
+const pxf = v => (v === null || v === undefined || !isFinite(v)) ? "–" : "$" + Number(v).toPrecision(5);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let params = Object.assign({}, DEFAULTS);
+let mode = "replay";
+let DATA = REPLAY, toks = [], res = null, resNo = null;
+let cur = 0;               // minuto absoluto que se muestra
+let selTok = 0, agentFilter = "all", query = "";
+let playing = null, liveTimer = null, live = null, liveBusy = false;
+
+function clockOf(idx, withSec) {
+  const d = new Date((DATA.firstTs + idx * DATA.step - 6 * 3600) * 1000);
+  return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+}
+const lastIdx = () => DATA.minutes - 1;
+const k = i => i - DATA.replayStart;         // índice dentro de la simulación
+function mxnOf(r, eqUsd) { return Engine.offRamp(r.params, eqUsd / r.params.solUsd).mxn; }
+
+/* ---------- Gráfica con velas o línea, táctil ---------- */
+function Chart(canvas, tip, cfg) {
+  const st = { x0: 0, x1: 10, n: 0, follow: true, sel: -1, ptrs: new Map(), drag: null, pinch: null };
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function dims() {
+    const r = canvas.getBoundingClientRect();
+    return { W: Math.max(200, r.width), H: Math.max(120, r.height), L: 6, R: 64, T: 8, B: 22 };
+  }
+  function clamp() {
+    const n = st.n, minSpan = Math.min(12, Math.max(2, n));
+    let span = Math.max(minSpan, Math.min(st.x1 - st.x0, n + 4));
+    let x0 = st.x0, x1 = x0 + span;
+    if (x1 > n + 1) { x1 = n + 1; x0 = x1 - span; }
+    if (x0 < cfg.minX() - 1) { x0 = cfg.minX() - 1; x1 = x0 + span; }
+    st.x0 = x0; st.x1 = x1;
+  }
+  function setWindow(from, to) { st.x0 = from - 0.5; st.x1 = to + 0.5; st.follow = to >= st.n - 1; clamp(); draw(); }
+  function idxAt(px) {
+    const d = dims();
+    return Math.round(st.x0 + (px - d.L) / (d.W - d.L - d.R) * (st.x1 - st.x0) - 0.5);
+  }
+  function draw() {
+    const d = dims(), dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(d.W * dpr); canvas.height = Math.round(d.H * dpr);
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, d.W, d.H);
+    const pw = d.W - d.L - d.R, ph = d.H - d.T - d.B;
+    const X = i => d.L + (i + 0.5 - st.x0) / (st.x1 - st.x0) * pw;
+    const i0 = Math.max(cfg.minX(), Math.floor(st.x0)), i1 = Math.min(st.n - 1, Math.ceil(st.x1));
+    let lo = Infinity, hi = -Infinity;
+    for (let i = i0; i <= i1; i++) { const r = cfg.range(i); if (r) { lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); } }
+    (cfg.refs ? cfg.refs() : []).forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
+    if (!isFinite(lo)) { g.fillStyle = css("--muted"); g.font = "12px " + css("--mono"); g.fillText("Sin datos todavía", d.L + 8, d.T + 20); return; }
+    const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.01 || 1;
+    lo -= pad; hi += pad;
+    const Y = v => d.T + (hi - v) / (hi - lo) * ph;
+    g.font = "11px " + css("--mono");
+    g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
+    for (let q = 0; q <= 4; q++) {
+      const v = lo + (hi - lo) * q / 4, y = Math.round(Y(v)) + 0.5;
+      g.beginPath(); g.moveTo(d.L, y); g.lineTo(d.L + pw, y); g.stroke();
+      g.fillText(cfg.yFmt(v), d.L + pw + 6, y + 4);
+    }
+    const nT = Math.max(2, Math.floor(pw / 80));
+    for (let q = 0; q <= nT; q++) {
+      const i = Math.round(st.x0 + (st.x1 - st.x0) * q / nT);
+      if (i < 0 || i >= DATA.minutes) continue;
+      const tx = clockOf(i), w = g.measureText(tx).width;
+      g.fillText(tx, Math.min(d.L + pw - w, Math.max(d.L, X(i) - w / 2)), d.H - 6);
+    }
+    // zona de calentamiento (primera hora: solo mide volumen)
+    if (cfg.warm) {
+      const wx = X(DATA.replayStart - 0.5);
+      if (wx > d.L) { g.fillStyle = css("--panel2"); g.fillRect(d.L, d.T, Math.min(pw, wx - d.L), ph); }
+    }
+    g.save(); g.beginPath(); g.rect(d.L, d.T, pw, ph); g.clip();
+    cfg.paint(g, { X, Y, i0, i1, bw: pw / (st.x1 - st.x0), css });
+    if (st.sel >= 0) {
+      g.strokeStyle = css("--muted"); g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(Math.round(X(st.sel)) + 0.5, d.T); g.lineTo(Math.round(X(st.sel)) + 0.5, d.T + ph); g.stroke();
+      g.setLineDash([]);
+    }
+    g.restore();
+    placeTip(X);
+  }
+  function placeTip(X) {
+    if (st.sel < 0) { tip.style.display = "none"; return; }
+    const lines = cfg.tip(st.sel);
+    if (!lines) { tip.style.display = "none"; return; }
+    tip.textContent = "";
+    lines.forEach(l => { const r = el("div", l.cls || null, l.t); tip.appendChild(r); });
+    tip.style.display = "block";
+    const d = dims(), x = X(st.sel), w = tip.offsetWidth || 180;
+    tip.style.left = (x > d.W / 2 ? Math.max(4, x - w - 12) : Math.min(d.W - w - 4, x + 12)) + "px";
+  }
+  function select(i) { st.sel = Math.max(cfg.minX(), Math.min(st.n - 1, i)); draw(); }
+  function zoom(f, cx) {
+    const d = dims();
+    const c = cx === undefined ? (st.x0 + st.x1) / 2 : st.x0 + (cx - d.L) / (d.W - d.L - d.R) * (st.x1 - st.x0);
+    st.x0 = c - (c - st.x0) * f; st.x1 = c + (st.x1 - c) * f;
+    st.follow = st.x1 >= st.n - 0.5; clamp(); draw();
+  }
+  function localX(e) { return e.clientX - canvas.getBoundingClientRect().left; }
+  canvas.addEventListener("pointerdown", e => {
+    st.ptrs.set(e.pointerId, localX(e));
+    if (st.ptrs.size === 1) st.drag = { x: localX(e), x0: st.x0, x1: st.x1, moved: false };
+    if (st.ptrs.size === 2) {
+      const xs = [...st.ptrs.values()];
+      st.pinch = { dist: Math.abs(xs[0] - xs[1]) || 1, x0: st.x0, x1: st.x1, mid: (xs[0] + xs[1]) / 2 };
+      st.drag = null;
+    }
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!st.ptrs.has(e.pointerId)) { if (e.pointerType === "mouse") select(idxAt(localX(e))); return; }
+    st.ptrs.set(e.pointerId, localX(e));
+    const d = dims(), pw = d.W - d.L - d.R;
+    if (st.pinch && st.ptrs.size >= 2) {
+      const xs = [...st.ptrs.values()];
+      const f = st.pinch.dist / (Math.abs(xs[0] - xs[1]) || 1);
+      const c = st.pinch.x0 + (st.pinch.mid - d.L) / pw * (st.pinch.x1 - st.pinch.x0);
+      st.x0 = c - (c - st.pinch.x0) * f; st.x1 = c + (st.pinch.x1 - c) * f;
+      st.follow = false; clamp(); draw();
+    } else if (st.drag) {
+      const dx = localX(e) - st.drag.x;
+      if (Math.abs(dx) > 6) st.drag.moved = true;
+      if (st.drag.moved) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        const di = dx / pw * (st.drag.x1 - st.drag.x0);
+        st.x0 = st.drag.x0 - di; st.x1 = st.drag.x1 - di;
+        st.follow = st.x1 >= st.n - 0.5; clamp(); draw();
+      }
+    }
+  });
+  function up(e) {
+    const tap = st.drag && !st.drag.moved && st.ptrs.size === 1 && e.type === "pointerup";
+    if (tap) select(idxAt(localX(e)));
+    st.ptrs.delete(e.pointerId);
+    if (st.ptrs.size < 2) st.pinch = null;
+    if (!st.ptrs.size) st.drag = null;
+  }
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !st.ptrs.size) { st.sel = -1; draw(); } });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, localX(e)); }, { passive: false });
+  canvas.tabIndex = 0;
+  canvas.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") { select((st.sel < 0 ? st.n - 1 : st.sel) - 1); e.preventDefault(); }
+    if (e.key === "ArrowRight") { select((st.sel < 0 ? st.n - 1 : st.sel) + 1); e.preventDefault(); }
+  });
+  new ResizeObserver(() => draw()).observe(canvas);
+  return {
+    setN(n) {
+      const span = st.x1 - st.x0, grew = n !== st.n;
+      st.n = n;
+      if (st.follow && grew) { st.x1 = n + 0.5; st.x0 = st.x1 - span; }
+      if (st.sel >= n) st.sel = -1;
+      clamp();
+    },
+    draw, zoom, setWindow, reset() { st.sel = -1; setWindow(cfg.minX(), st.n - 1); },
+    state: st
+  };
+}
+
+/* ---------- Datos que pintan las gráficas ---------- */
+function fillsAt(i, sym) { return res.fills.filter(f => f.i === i && (!sym || f.sym === sym)); }
+
+const priceChart = Chart($("priceCanvas"), $("priceTip"), {
+  minX: () => 0, warm: true,
+  range(i) { const T = toks[selTok]; const c = T && i <= cur && T.candle[i]; return c ? [c.l, c.h] : null; },
+  yFmt: v => Number(v).toPrecision(4),
+  paint(g, s) {
+    const T = toks[selTok]; if (!T) return;
+    const w = Math.max(1, s.bw * 0.68);
+    for (let i = s.i0; i <= Math.min(s.i1, cur); i++) {
+      const c = T.candle[i]; if (!c) continue;
+      const col = c.c >= c.o ? s.css("--green") : s.css("--red");
+      const x = s.X(i);
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(Math.round(x) + 0.5, s.Y(c.h)); g.lineTo(Math.round(x) + 0.5, s.Y(c.l)); g.stroke();
+      const yo = s.Y(c.o), yc = s.Y(c.c);
+      g.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yc - yo)));
+    }
+    res.fills.forEach(f => {
+      if (f.sym !== T.meta.sym || f.i > cur || f.i < s.i0 || f.i > s.i1) return;
+      const x = s.X(f.i), y = s.Y(f.price), buy = f.side === "buy";
+      g.fillStyle = buy ? s.css("--green") : s.css("--red");
+      g.strokeStyle = s.css("--bg"); g.lineWidth = 1.5;
+      g.beginPath();
+      if (buy) { g.moveTo(x, y + 4); g.lineTo(x - 6, y + 14); g.lineTo(x + 6, y + 14); }
+      else { g.moveTo(x, y - 4); g.lineTo(x - 6, y - 14); g.lineTo(x + 6, y - 14); }
+      g.closePath(); g.fill(); g.stroke();
+    });
+  },
+  tip(i) {
+    const T = toks[selTok]; if (!T || i > cur) return null;
+    const c = T.candle[i];
+    const out = [{ t: clockOf(i) + " · " + T.meta.sym }];
+    if (!c) out.push({ t: "Sin operaciones en este minuto" });
+    else {
+      out.push({ t: "Abre " + pxf(c.o) + "  Cierra " + pxf(c.c) });
+      out.push({ t: "Máx " + pxf(c.h) + "  Mín " + pxf(c.l) });
+      out.push({ t: "Volumen US$" + nf0.format(c.v) + " · 1 h US$" + nf0.format(T.vol1h[i]) });
+      out.push({ t: sgn((c.c / c.o - 1) * 100, x => x.toFixed(2)) + "% en el minuto", cls: c.c >= c.o ? "up" : "down" });
+    }
+    if (i < DATA.replayStart) out.push({ t: "Antes de empezar: solo se mide el volumen" });
+    fillsAt(i, T.meta.sym).forEach(f => out.push(f.side === "buy"
+      ? { t: "Compra " + usd(f.usd) + " a " + pxf(f.price), cls: "up" }
+      : { t: "Venta a " + pxf(f.price) + ", neto " + sgn(f.pnl * res.params.usdMxn, nf2.format) + " MXN", cls: f.pnl >= 0 ? "up" : "down" }));
+    return out;
+  }
+});
+
+function eqMxn(r, i) { const j = k(i); return j >= 0 && j < r.eqSeries.length ? mxnOf(r, r.eqSeries[j]) : null; }
+const eqChart = Chart($("eqCanvas"), $("eqTip"), {
+  minX: () => DATA.replayStart,
+  range(i) {
+    if (i > cur) return null;
+    const a = eqMxn(res, i), b = eqMxn(resNo, i);
+    if (a === null) return null;
+    return [Math.min(a, b), Math.max(a, b)];
+  },
+  refs: () => [res.params.capitalMxn],
+  yFmt: v => nf0.format(v),
+  paint(g, s) {
+    const base = res.params.capitalMxn;
+    g.strokeStyle = s.css("--muted"); g.setLineDash([4, 4]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, s.Y(base)); g.lineTo(5000, s.Y(base)); g.stroke(); g.setLineDash([]);
+    const line = (r, col, wd) => {
+      g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let first = true;
+      for (let i = Math.max(s.i0, DATA.replayStart); i <= Math.min(s.i1, cur); i++) {
+        const v = eqMxn(r, i); if (v === null) continue;
+        if (first) { g.moveTo(s.X(i), s.Y(v)); first = false; } else g.lineTo(s.X(i), s.Y(v));
+      }
+      g.stroke();
+    };
+    line(resNo, s.css("--dim"), 1.5);
+    line(res, s.css("--cyan"), 2);
+    res.trades.forEach(t => {
+      if (t.iOut > cur || t.iOut < s.i0 || t.iOut > s.i1) return;
+      const v = eqMxn(res, t.iOut); if (v === null) return;
+      g.fillStyle = t.pnlUsd >= 0 ? s.css("--green") : s.css("--red");
+      g.beginPath(); g.arc(s.X(t.iOut), s.Y(v), 3.5, 0, Math.PI * 2); g.fill();
+    });
+  },
+  tip(i) {
+    if (i > cur || i < DATA.replayStart) return null;
+    const a = eqMxn(res, i), b = eqMxn(resNo, i);
+    const out = [{ t: clockOf(i) }, { t: "Con reglas " + mxn(a), cls: a >= res.params.capitalMxn ? "up" : "down" }];
+    if (Math.abs(a - b) > 0.005) out.push({ t: "Sin reglas " + mxn(b) });
+    res.trades.filter(t => t.iOut === i).forEach(t => out.push({ t: "Vende " + t.sym + ": " + sgn(t.pnlUsd * res.params.usdMxn, nf2.format) + " MXN", cls: t.pnlUsd >= 0 ? "up" : "down" }));
+    res.fills.filter(f => f.i === i && f.side === "buy").forEach(f => out.push({ t: "Compra " + f.sym + " por " + usd(f.usd) }));
+    if (res.halted && res.halted.i === i) out.push({ t: "Regla de saldo: deja de operar" });
+    return out;
+  }
+});
+
+/* ---------- Controles ---------- */
+function buildControls() {
+  const box = $("controls"); box.textContent = "";
+  GROUPS.forEach(gp => {
+    const fs = el("fieldset"); fs.appendChild(el("legend", null, gp.title));
+    gp.items.forEach(it => {
+      const id = "in_" + it.k;
+      if (it.check) {
+        const lab = el("label", "check");
+        const inp = el("input"); inp.type = "checkbox"; inp.id = id; inp.checked = !!params[it.k];
+        inp.addEventListener("change", () => { params[it.k] = inp.checked; recompute(); });
+        const sp = el("span", null, it.label); if (it.help) sp.appendChild(el("small", null, it.help));
+        lab.appendChild(inp); lab.appendChild(sp); fs.appendChild(lab);
+      } else {
+        const row = el("div", "field");
+        const lab = el("label", null, it.label + " (" + it.unit + ")"); lab.htmlFor = id;
+        if (it.help) lab.appendChild(el("small", null, it.help));
+        const inp = el("input"); inp.type = "number"; inp.id = id; inp.inputMode = "decimal";
+        inp.step = String(it.step); inp.min = String(it.min); inp.value = String(params[it.k]);
+        inp.addEventListener("input", () => { const v = parseFloat(inp.value); if (isFinite(v) && v >= it.min) { params[it.k] = v; recompute(); } });
+        row.appendChild(lab); row.appendChild(inp); fs.appendChild(row);
+      }
+    });
+    box.appendChild(fs);
+  });
+}
+function buildChips() {
+  const box = $("chips"); box.textContent = "";
+  [{ k: "all", name: "Todos", c: "var(--ink)" }].concat(AGENTS).forEach(a => {
+    const b = el("button", "chip"); b.type = "button"; b.style.setProperty("--c", a.c);
+    b.appendChild(el("i")); b.appendChild(document.createTextNode(a.name));
+    b.setAttribute("aria-pressed", String(agentFilter === a.k));
+    b.addEventListener("click", () => { agentFilter = a.k; buildChips(); renderLog(); });
+    box.appendChild(b);
+  });
+}
+function buildTabs() {
+  const box = $("tokTabs"); box.textContent = "";
+  if (selTok >= toks.length) selTok = 0;
+  toks.forEach((T, ti) => {
+    const b = el("button", "tab", T.meta.sym); b.type = "button";
+    b.setAttribute("aria-pressed", String(ti === selTok));
+    b.addEventListener("click", () => { selTok = ti; buildTabs(); priceChart.state.sel = -1; renderPriceInfo(); priceChart.draw(); });
+    box.appendChild(b);
+  });
+}
+
+/* ---------- Cálculo y pintado ---------- */
+function recompute() {
+  toks = Engine.prepare(DATA);
+  res = Engine.run(DATA, params, true);
+  resNo = Engine.run(DATA, params, false);
+  priceChart.setN(DATA.minutes); eqChart.setN(DATA.minutes);
+  const s = $("cursor");
+  s.min = String(DATA.replayStart); s.max = String(lastIdx());
+  if (mode === "live" || cur > lastIdx() || cur < DATA.replayStart) cur = lastIdx();
+  s.value = String(cur);
+  buildTabs();
+  renderAll();
+}
+function renderAll() {
+  renderKpis(); renderAgents(); renderPriceInfo(); priceChart.draw(); eqChart.draw();
+  renderLog(); renderSide(); renderRamp(); renderStatus();
+}
+const snap = () => res.snaps[Math.max(0, Math.min(res.snaps.length - 1, k(cur)))];
+
+function renderKpis() {
+  const P = res.params, j = Math.max(0, Math.min(res.eqSeries.length - 1, k(cur)));
+  const eq = res.eqSeries.length ? res.eqSeries[j] : res.startEqUsd;
+  const m = mxnOf(res, eq), d = m - P.capitalMxn;
+  $("kSaldo").textContent = mxn(m);
+  $("kSaldoSub").textContent = "En Phantom " + usd(eq) + " · sin reglas " + mxn(resNo.eqSeries.length ? mxnOf(resNo, resNo.eqSeries[j]) : m);
+  const pe = $("kPnl"); pe.textContent = sgn(d, nf2.format) + " MXN"; pe.className = "mid num " + (d >= 0 ? "up" : "down");
+  $("kPnlSub").textContent = pct(d / P.capitalMxn * 100) + " · " + (mode === "live" ? "desde que abriste el modo en vivo" : "en la repetición");
+  $("kCap").textContent = mxn(P.capitalMxn);
+  $("kCapSub").textContent = "Solo entrar y salir: " + mxn(res.exitNoTrade.mxn);
+  const tr = res.trades.filter(t => t.iOut <= cur), w = tr.filter(t => t.pnlUsd > 0).length, l = tr.length - w;
+  const C = 2 * Math.PI * 25, rate = tr.length ? w / tr.length : 0;
+  $("donut").setAttribute("stroke-dasharray", (C * rate).toFixed(2) + " " + C.toFixed(2));
+  $("donutTxt").textContent = tr.length ? Math.round(rate * 100) + "%" : "–";
+  $("cW").textContent = w; $("cL").textContent = l;
+  const f = snap() ? snap().fees : { phantomUsd: 0, protoUsd: 0, networkUsd: 0, slipUsd: 0 };
+  $("cFee").textContent = nf2.format((f.phantomUsd + f.protoUsd + f.networkUsd) * P.usdMxn) + " MXN";
+  $("cSlip").textContent = nf2.format(f.slipUsd * P.usdMxn) + " MXN";
+  const note = $("ruleNote");
+  if (res.halted && res.halted.i <= cur) note.textContent = "Regla activada a las " + clockOf(res.halted.i) + ": " + res.halted.reason;
+  else if (mode === "replay" && !res.halted) note.textContent = "Línea azul con reglas de saldo, gris sin ellas. En esta repetición ninguna regla se activó; baja la meta a 2% en Reglas para verla actuar.";
+  else note.textContent = "Línea azul con reglas de saldo, gris sin ellas. Puntos verdes y rojos: ventas con ganancia o pérdida.";
+}
+function renderAgents() {
+  const box = $("agents"); box.textContent = "";
+  const s = snap(), c = s ? s.counts : { scout: 0, filter: 0, filterPass: 0, analyst: 0, executor: 0, risk: 0, logger: 0 };
+  const lastMsg = {};
+  for (const e of res.log) if (e.i <= cur) lastMsg[e.agent] = e.msg;
+  const val = { scout: c.scout, filter: c.filterPass, analyst: c.analyst, executor: c.executor, risk: c.risk, logger: c.logger };
+  AGENTS.forEach(a => {
+    const card = el("div", "agent"); card.style.setProperty("--c", a.c);
+    const h = el("div", "h"); h.appendChild(el("span", "nm", a.name)); h.appendChild(el("span", "ct num", nf0.format(val[a.k])));
+    card.appendChild(h);
+    card.appendChild(el("div", "ds", (a.k === "filter" ? "de " + nf0.format(c.filter) + " revisiones. " : a.unit + ". ") + (lastMsg[a.k] ? lastMsg[a.k].slice(0, 90) : "Esperando.")));
+    box.appendChild(card);
+  });
+}
+function renderPriceInfo() {
+  const T = toks[selTok];
+  if (!T) { $("tokInfo").textContent = ""; return; }
+  const n = res.fills.filter(f => f.sym === T.meta.sym && f.i <= cur).length;
+  $("tokInfo").textContent = T.meta.name ? T.meta.name.slice(0, 24) + " · " + n + " órdenes" : n + " órdenes";
+}
+function renderLog() {
+  const box = $("log"); box.textContent = "";
+  const q = query.trim().toLowerCase();
+  const rows = res.log.filter(e => e.i <= cur && (agentFilter === "all" || e.agent === agentFilter) && (!q || e.msg.toLowerCase().includes(q)));
+  const shown = rows.slice(-250).reverse();
+  if (!shown.length) { box.appendChild(el("li", "muted", "Nada que mostrar todavía.")); return; }
+  const frag = document.createDocumentFragment();
+  shown.forEach(e => {
+    const li = el("li"); li.style.setProperty("--c", AG[e.agent] ? AG[e.agent].c : "var(--ink)");
+    li.appendChild(el("span", "t", clockOf(e.i)));
+    li.appendChild(el("span", "a", AG[e.agent] ? AG[e.agent].name : e.agent));
+    li.appendChild(el("span", "m", e.msg));
+    frag.appendChild(li);
+  });
+  box.appendChild(frag);
+}
+function renderSide() {
+  const s = snap(), open = s ? s.open : [];
+  $("openPos").textContent = open.length
+    ? open.map(o => o.sym + " " + sgn((o.now / o.entry - 1) * 100, v => v.toFixed(1)) + "%" + (o.trailOn ? " (trailing)" : "")).join(" · ")
+    : (res.halted && res.halted.i <= cur ? "Ninguna: la regla de saldo vendió todo." : "Ninguna en este minuto.");
+  const tb = $("tokBody"); tb.textContent = "";
+  const P = res.params;
+  toks.forEach(T => {
+    const m = T.meta, tr = el("tr");
+    const td = el("td"); td.appendChild(el("div", null, m.sym)); td.appendChild(el("div", "addr", m.pool.slice(0, 6) + "…" + m.pool.slice(-4)));
+    tr.appendChild(td);
+    tr.appendChild(el("td", "r num", "$" + nf0.format(T.vol1h[cur] || 0)));
+    tr.appendChild(el("td", "r num", typeof m.top10 === "number" ? m.top10.toFixed(1) + "%" : "–"));
+    const ok = (T.vol1h[cur] || 0) >= P.minVol1h && m.mintRevoked === true && m.lpCanonical && (!P.top10On || (typeof m.top10 === "number" && m.top10 <= P.top10Max));
+    const t5 = el("td"); t5.appendChild(el("span", "tag " + (ok ? "up" : "down"), ok ? "pasa" : "fuera")); tr.appendChild(t5);
+    tb.appendChild(tr);
+  });
+  const body = $("trBody"); body.textContent = "";
+  const done = res.trades.filter(t => t.iOut <= cur).slice(-40).reverse();
+  if (!done.length) { const r = el("tr"); const c = el("td", "muted", "Todavía ninguna."); c.colSpan = 4; r.appendChild(c); body.appendChild(r); }
+  done.forEach(t => {
+    const r = el("tr");
+    r.appendChild(el("td", null, t.sym));
+    r.appendChild(el("td", "num", clockOf(t.iIn) + "→" + clockOf(t.iOut)));
+    r.appendChild(el("td", "r num " + (t.movePct >= 0 ? "up" : "down"), sgn(t.movePct, v => v.toFixed(1)) + "%"));
+    r.appendChild(el("td", "r num " + (t.pnlUsd >= 0 ? "up" : "down"), sgn(t.pnlUsd * P.usdMxn, nf2.format)));
+    body.appendChild(r);
+  });
+}
+function renderRamp() {
+  const P = res.params, R = res.ramp;
+  const add = (box, a, b) => { const li = el("li", null, a + " "); li.appendChild(el("b", "num", b)); box.appendChild(li); };
+  const i1 = $("rampIn"); i1.textContent = "";
+  add(i1, "SPEI a Bitso, sin costo:", mxn(P.capitalMxn));
+  add(i1, "Bitso cobra " + P.bitsoTakerPct + "% al comprar SOL:", "−" + mxn(R.feeMxn));
+  add(i1, "Compras SOL a " + nf2.format(P.solMxnAsk) + " MXN:", R.solBought.toFixed(5) + " SOL");
+  add(i1, "Retiro a Phantom:", "−" + R.withdrawSol + " SOL");
+  add(i1, "Llegan a Phantom:", R.solArrive.toFixed(5) + " SOL ≈ " + usd(R.usdArrive));
+  const j = Math.max(0, Math.min(res.eqSeries.length - 1, k(cur)));
+  const eq = res.eqSeries.length ? res.eqSeries[j] : res.startEqUsd, O = Engine.offRamp(P, eq / P.solUsd);
+  const o1 = $("rampOut"); o1.textContent = "";
+  add(o1, "Vendes todo a SOL en Phantom (ya descontado):", (eq / P.solUsd).toFixed(5) + " SOL");
+  add(o1, "Envías a Bitso, comisión de red:", "−" + O.sendFeeSol.toFixed(6) + " SOL");
+  add(o1, "Vendes SOL a " + nf2.format(P.solMxnBid) + " MXN:", mxn(O.grossMxn));
+  add(o1, "Bitso cobra " + P.bitsoTakerPct + "%:", "−" + mxn(O.feeMxn));
+  add(o1, "SPEI a tu banco, sin costo:", mxn(O.mxn));
+}
+function renderStatus() {
+  $("clock").textContent = clockOf(cur) + " h";
+  const pill = $("modePill");
+  pill.className = "pill" + (mode === "live" ? " live" : "");
+  $("modeTxt").textContent = mode === "live" ? "En vivo" : "Repetición";
+  const sl = $("statusLine"); sl.textContent = "";
+  if (mode === "replay") {
+    sl.appendChild(document.createTextNode("Precios reales del 13 dic 2026. De 6:08 a 7:08 solo se mide el volumen; los agentes operan de 7:08 a 9:08 (hora UTC−6). Viendo "));
+    sl.appendChild(el("b", null, clockOf(cur)));
+    sl.appendChild(document.createTextNode(". Dinero ficticio."));
+  } else {
+    const st = live ? live.status() : null;
+    sl.appendChild(document.createTextNode("En vivo desde GeckoTerminal. Última lectura "));
+    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk).toLocaleTimeString("es-MX") : "–"));
+    sl.appendChild(document.createTextNode(". Se actualiza cada minuto mientras la página esté abierta. Dinero ficticio."));
+  }
+  $("replayBox").hidden = mode === "live";
+  $("foot").textContent = "Simulación educativa, no es asesoría financiera. Comisiones y tipo de cambio leídos el 13 de diciembre de 2026.";
+}
+
+/* ---------- Repetición ---------- */
+function stopPlay() { if (playing) { clearInterval(playing); playing = null; } $("play").textContent = "Reproducir"; }
+function startPlay(fromStart) {
+  stopPlay();
+  if (fromStart || cur >= lastIdx()) cur = DATA.replayStart;
+  if (reduceMotion) { cur = lastIdx(); $("cursor").value = String(cur); renderAll(); return; }
+  $("play").textContent = "Pausar";
+  playing = setInterval(() => {
+    cur++;
+    if (cur >= lastIdx()) { cur = lastIdx(); stopPlay(); }
+    $("cursor").value = String(cur);
+    renderAll();
+  }, 350);
+}
+$("play").addEventListener("click", () => { if (playing) stopPlay(); else startPlay(false); });
+$("cursor").addEventListener("input", e => { stopPlay(); cur = Number(e.target.value); renderAll(); });
+
+/* ---------- En vivo ---------- */
+function liveWarn(msg) { const w = $("liveWarn"); w.hidden = !msg; w.textContent = msg || ""; }
+function setMode(m) {
+  mode = m;
+  $("mReplay").setAttribute("aria-pressed", String(m === "replay"));
+  $("mLive").setAttribute("aria-pressed", String(m === "live"));
+  if (m === "replay") {
+    if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+    liveWarn("");
+    DATA = REPLAY; recompute(); priceChart.reset(); eqChart.reset(); startPlay(true);
+  } else {
+    stopPlay();
+    if (!live) live = Live.create({ fetch: (u, o) => window.fetch(u, o), now: () => Date.now() });
+    liveWarn("Conectando con GeckoTerminal…");
+    liveTick(true);
+  }
+}
+function openPools() {
+  const s = snap(); if (!s || mode !== "live") return [];
+  return s.open.map(o => { const T = toks.find(t => t.meta.sym === o.sym); return T ? T.meta.pool : null; }).filter(Boolean);
+}
+function liveTick(first) {
+  if (mode !== "live" || liveBusy) return;
+  liveBusy = true;
+  live.tick(res && DATA !== REPLAY ? openPools() : []).then(r => {
+    const d = live.build();
+    if (d && mode === "live") {
+      DATA = d; recompute();
+      if (first) { priceChart.reset(); eqChart.reset(); }
+      liveWarn(r.notes.length ? r.notes.slice(0, 2).join(" ") : "");
+    } else if (mode === "live") liveWarn("Esperando las primeras velas completas…");
+  }).catch(err => {
+    if (mode !== "live") return;
+    const s = live.status();
+    if (!s.lastOk) {
+      liveWarn(TARGET === "claude" ? "No pude leer GeckoTerminal desde aquí. El visor de Claude no deja que una página se conecte a otros sitios, por seguridad. Esta misma página sí funciona en vivo si la abres desde un sitio propio, como GitHub Pages. Sigo intentando cada minuto." : "No pude leer GeckoTerminal. Puede ser falta de internet, el límite de peticiones o que el sitio bloqueó la lectura desde el navegador. No invento datos: sigo intentando cada minuto y puedes volver a Repetición.");
+    } else liveWarn("Falló una lectura (" + String(err && err.message || err).slice(0, 40) + "). Reintento en un minuto.");
+    renderStatus();
+  }).finally(() => {
+    liveBusy = false;
+    if (mode === "live") {
+      const ms = 60000 - (Date.now() % 60000) + 4000;
+      liveTimer = setTimeout(() => liveTick(false), ms);
+    }
+  });
+}
+$("mReplay").addEventListener("click", () => { if (mode !== "replay") setMode("replay"); });
+$("mLive").addEventListener("click", () => { if (mode !== "live") setMode("live"); });
+
+/* ---------- Otros eventos ---------- */
+$("q").addEventListener("input", e => { query = e.target.value.slice(0, 60); renderLog(); });
+document.querySelectorAll("[data-win]").forEach(b => b.addEventListener("click", () => {
+  const w = Number(b.dataset.win);
+  document.querySelectorAll("[data-win]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  if (!w) eqChart.reset(); else eqChart.setWindow(Math.max(DATA.replayStart, cur - w + 1), cur);
+}));
+$("pzIn").addEventListener("click", () => priceChart.zoom(0.7));
+$("pzOut").addEventListener("click", () => priceChart.zoom(1 / 0.7));
+$("pzReset").addEventListener("click", () => priceChart.reset());
+function renderLessons() {
+  const fmt = v => sgn(v, x => nf2.format(x));
+  const lb = $("lsBreak"); lb.textContent = "";
+  LESSONS.breakdown.forEach(([n, v]) => { const tr = el("tr"); tr.appendChild(el("td", "", n)); tr.appendChild(el("td", "r " + (v >= 0 ? "up" : "down"), fmt(v))); lb.appendChild(tr); });
+  const tf = el("tr"); tf.appendChild(el("td", "", "Resultado al retirar a tu banco")); tf.appendChild(el("td", "r down", nf2.format(LESSONS.sampleFinal))); lb.appendChild(tf);
+  const ref = LESSONS.variants.find(v => v.tag === "ref");
+  const TAGS = { general: "lógica general", mixto: "depende", sobreajuste: "suerte" };
+  const lv = $("lsVars"); lv.textContent = "";
+  LESSONS.variants.forEach(v => {
+    const tr = el("tr", v.tag === "ref" ? "ref" : "");
+    const td = el("td", "", v.name);
+    if (TAGS[v.tag]) td.appendChild(el("span", "tag " + v.tag, TAGS[v.tag]));
+    tr.appendChild(td);
+    [[v.s, v.sT, ref.s], [v.v, v.vT, ref.v]].forEach(([x, n, r]) => {
+      tr.appendChild(el("td", "r " + (v.tag === "ref" ? "" : (x > r ? "up" : "down")), nf2.format(x) + " (" + n + ")"));
+    });
+    lv.appendChild(tr);
+  });
+}
+renderLessons();
+$("usePrudent").addEventListener("click", () => { params = Object.assign({}, DEFAULTS, LESSONS.prudent); buildControls(); recompute(); window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); });
+$("reset").addEventListener("click", () => { params = Object.assign({}, DEFAULTS); buildControls(); recompute(); });
+
+buildControls(); buildChips();
+recompute();
+priceChart.reset(); eqChart.reset();
+startPlay(true);
+}
+</script>
+</body>
+</html>
