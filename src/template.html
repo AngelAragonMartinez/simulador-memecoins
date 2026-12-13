@@ -176,12 +176,12 @@ button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
 .wr { display: flex; align-items: center; gap: var(--s-3); }
 .wr .v { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.02em; }
 .cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; }
+.cells .lbl { letter-spacing: .03em; }
 .cells > div { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); min-width: 0; }
 .cells > div:nth-child(odd) { border-right: 1px solid var(--line); }
 .cells > div:nth-last-child(-n+2) { border-bottom: 0; }
 .cells .v { font-size: var(--fs-md); font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 @media (min-width: 560px) {
-  .counters { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
   .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cells > div, .cells > div:nth-child(odd) { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .cells > div:nth-child(3n) { border-right: 0; }
