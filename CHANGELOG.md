@@ -2,6 +2,20 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0] - 2026-12-13
+
+### Added
+- Loading and error states for every data region. While live mode connects, cards, charts, the log and the tables show placeholders shaped like the content that is coming, instead of the previous replay numbers. If the first reading fails, the placeholders stop moving and the warning explains what happened.
+- Empty states that say what will appear in the log and in the closed-trades table, and what to change when a filter hides every entry.
+- A short notice for browsers with JavaScript turned off.
+
+### Changed
+- Interface refined following the design rules of [Hallmark](https://github.com/Nutlope/hallmark), read as a reference and not installed: one sans-serif family plus monospace only for pool addresses, a fixed type scale with 16 px body text, design tokens for color, spacing, radius and timing, one radius per nesting level, and clear section headings.
+- Calmer dark theme with near-black surfaces, thin borders and a faint glow at the top of the page. The light theme uses the same structure.
+- Every control has hover, focus, pressed, active and disabled styles. Motion is limited to transform and opacity and is turned off when the system asks for reduced motion.
+- Texts no longer join items with middle dots; they use full sentences or commas.
+- Screenshots in `docs/` updated.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

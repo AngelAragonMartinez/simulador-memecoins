@@ -221,7 +221,7 @@ var Live = (function () {
       var seen = {};
       var tokens = list.map(function (p) {
         var sym = p.sym;
-        if (seen[sym]) { seen[sym]++; sym = sym + "·" + seen[sym]; } else seen[sym] = 1;
+        if (seen[sym]) { seen[sym]++; sym = sym + " " + seen[sym]; } else seen[sym] = 1;
         var candles = Object.keys(p.candles).map(function (k) { return p.candles[k]; })
           .sort(function (a, b) { return a[0] - b[0]; });
         return {
