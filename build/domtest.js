@@ -9,6 +9,8 @@ function El(tag) {
     appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k]; },
     addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }, setPointerCapture: noop,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 360, height: 300 }), getContext: () => ctx,
+    classList: { _s: new Set(), toggle(c, on) { on ? this._s.add(c) : this._s.delete(c); }, remove(c) { this._s.delete(c); }, contains(c) { return this._s.has(c); } },
+    removeAttribute(k) { delete this.attrs[k]; },
     set textContent(v) { this._text = String(v); this.children = []; }, get textContent() { return this._text; } };
   all.push(e); return e;
 }
@@ -16,11 +18,11 @@ const ids = {};
 for (const mm of html.matchAll(/id="([^"]+)"/g)) ids[mm[1]] = El('x');
 ids.cursor.value = '0';
 const winBtns = [El('b'), El('b'), El('b')]; winBtns[0].dataset.win='60'; winBtns[1].dataset.win='120'; winBtns[2].dataset.win='0';
-global.document = { getElementById: id => ids[id] || null, createElement: El, createElementNS: (ns, t) => El(t), documentElement: {},
-  createTextNode: t => ({ t }), createDocumentFragment: () => El('frag'), querySelectorAll: () => winBtns };
+global.document = { getElementById: id => ids[id] || null, createElement: El, createElementNS: (ns, t) => El(t), documentElement: { dataset: {} },
+  createTextNode: t => ({ t }), createDocumentFragment: () => El('frag'), querySelectorAll: q => q === '.preset' ? ids.presets.children : winBtns };
 global.getComputedStyle = () => ({ getPropertyValue: () => '#000' });
 let liveFetch = null;
-global.window = { scrollTo: () => {}, matchMedia: () => ({ matches: false }), devicePixelRatio: 2, fetch: (...a) => liveFetch(...a) };
+global.window = { scrollTo: () => {}, matchMedia: () => ({ matches: false, addEventListener: () => {} }), devicePixelRatio: 2, fetch: (...a) => liveFetch(...a) };
 global.ResizeObserver = class { observe() {} };
 const intervals = []; global.setInterval = (f) => { intervals.push(f); return intervals.length; }; global.clearInterval = noop;
 const timeouts = []; global.setTimeout = (f, ms) => { timeouts.push(f); return 1; }; global.clearTimeout = noop;
@@ -28,6 +30,7 @@ new Function(code)();
 const txt = id => ids[id].textContent;
 // avanzar la repetición hasta el final
 for (let s = 0; s < 200 && intervals.length; s++) intervals[0]();
+console.log('pnl why', txt('kPnlWhy'), '| monto', ids.amtIn.value);
 console.log('saldo', txt('kSaldo'), '|', txt('kPnl'), txt('kPnlSub'), '|', txt('kSaldoSub'));
 console.log('donut', txt('donutTxt'), 'W', txt('cW'), 'L', txt('cL'), txt('cFee'), txt('cSlip'), '|', txt('clock'));
 console.log('agents', ids.agents.children.length, 'tabs', ids.tokTabs.children.length, 'log', ids.log.children[0] && ids.log.children[0].children.length, 'tok', ids.tokBody.children.length, 'tr', ids.trBody.children.length);
@@ -67,4 +70,19 @@ setImmediate(() => setImmediate(() => {
   ids.reset.listeners.click[0]();
   for (let s = 0; s < 200 && intervals.length; s++) intervals[intervals.length - 1]();
   console.log('reset', txt('kSaldo'));
+  // monto: entradas malas no cambian nada; buenas reinician
+  for (const bad of ['abc', '1e5', '-500', '50', '2000000', '<img src=x>', '1,00', '12.345', '']) {
+    ids.amtIn.value = bad; ids.amtGo.listeners.click[0]();
+    console.log('  monto', JSON.stringify(bad), '->', txt('amtMsg'), '| capital', txt('kCap'), '| rojo', ids.amtBox.classList.contains('bad'));
+  }
+  for (const good of ['2,500', '$ 10000', '100', '1,000,000', '1000 MXN']) {
+    ids.amtIn.value = good; ids.amtGo.listeners.click[0]();
+    for (let s = 0; s < 200 && intervals.length; s++) intervals[intervals.length - 1]();
+    console.log('  monto', JSON.stringify(good), '->', txt('kCap'), txt('kSaldo'), txt('kPnlWhy'), '| campo', ids.amtIn.value);
+  }
+  ids.presets.children[1].listeners.click[0]();
+  for (let s = 0; s < 200 && intervals.length; s++) intervals[intervals.length - 1]();
+  console.log('  preset 1,000 ->', txt('kSaldo'), ids.presets.children[1].attrs['aria-pressed']);
+  ids.themeBtn.listeners.click[0](); console.log('  tema', txt('themeBtn'), document.documentElement.dataset.theme);
+  ids.themeBtn.listeners.click[0](); ids.themeBtn.listeners.click[0](); console.log('  tema', txt('themeBtn'), document.documentElement.dataset.theme);
 }));

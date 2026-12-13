@@ -3,14 +3,16 @@ var Live = (function () {
   var API = "https://api.geckoterminal.com/api/v2";
   var B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   var SOL_MINT = "So11111111111111111111111111111111111111112";
-  // El API público sin clave tiene un límite por minuto que comparte cada IP.
-  // Probado en GitHub Pages (13 dic 2026): ráfagas de 6 lecturas seguidas
-  // provocaron respuestas 429. Por eso leemos menos y con pausas.
-  var MAX_CALLS_PER_MIN = 6;
-  var MIN_GAP_MS = 2500;       // pausa mínima entre dos lecturas
-  var INFO_RETRY_MS = 120000;  // si falla la lectura de dueños, se reintenta en 2 min
-  var BACKOFF_MS = 90000;      // pausa tras un 429 o un bloqueo
-  var WATCH = 5;
+  // Límite oficial del API sin clave: "~5 calls/min (dynamic, varies by server load)",
+  // compartido por IP (docs.coingecko.com/docs/keyless-public-api, leído el 13 dic 2026).
+  // Usamos 4 por minuto, separadas 12 s, para quedar por debajo aunque el límite baje.
+  var MAX_CALLS_PER_MIN = 4;
+  var MIN_GAP_MS = 12000;       // pausa mínima entre dos lecturas
+  var TRENDING_EVERY_MS = 300000; // la lista de pools en tendencia se pide cada 5 min
+  var INFO_RETRY_MS = 120000;   // si falla la lectura de dueños, se reintenta en 2 min
+  var BACKOFF_MIN_MS = 60000;   // tras un 429 o un bloqueo: 1, 2, 4 y hasta 5 min
+  var BACKOFF_MAX_MS = 300000;
+  var WATCH = 3;
 
   function addrOf(id) {
     if (typeof id !== "string") return null;
@@ -31,6 +33,12 @@ var Live = (function () {
     var lastTickOk = null;
     var rotate = 0;
     var lastCall = 0;
+    var lastTrending = -Infinity;
+    var backoffMs = BACKOFF_MIN_MS;
+    function hitLimit() {
+      backoffUntil = opts.now() + backoffMs;
+      backoffMs = Math.min(BACKOFF_MAX_MS, backoffMs * 2);
+    }
     var sleep = opts.sleep || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
     function get(path) {
@@ -49,12 +57,13 @@ var Live = (function () {
         }).catch(function () {
           // El navegador no deja ver la respuesta (por ejemplo un 429 sin permiso CORS)
           // o no hay internet. Se trata como límite: pausa y luego se reintenta.
-          backoffUntil = opts.now() + BACKOFF_MS;
+          hitLimit();
           throw new Error("bloqueo");
         });
       }).then(function (r) {
-        if (r.status === 429) { backoffUntil = opts.now() + BACKOFF_MS; throw new Error("429"); }
+        if (r.status === 429) { hitLimit(); throw new Error("429"); }
         if (!r.ok) throw new Error("http " + r.status);
+        backoffMs = BACKOFF_MIN_MS;
         return r.text();
       }).then(function (text) {
         if (text.length > 3000000) throw new Error("respuesta demasiado grande");
@@ -138,7 +147,12 @@ var Live = (function () {
       var nowS = Math.floor(opts.now() / 1000);
       var lastComplete = Math.floor(nowS / 60) * 60 - 60;
       var notes = [];
-      return get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) {
+      var needTrending = !watch.length || opts.now() - lastTrending >= TRENDING_EVERY_MS;
+      var first = needTrending
+        ? get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) { lastTrending = opts.now(); return json; })
+        : Promise.resolve(null);
+      return first.then(function (json) {
+        if (json === null) return;
         var recs = parseTrending(json);
         recs.sort(function (a, b) { return b.h1 - a.h1; });
         recs.forEach(upsert);

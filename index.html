@@ -2,146 +2,206 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0EZBzF9QRQMqkZIX5FOZGqXafcuOZTnUzyhLRwcM5rU='; style-src 'sha256-7IYb5o5jHDP/wPWnpAmZtbuXTtJvlwZ1AvJtQgpioxA='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rBebrvvKL5BbuKCdlSrJqza0oepQnokY04OIRs8l3cA='; style-src 'sha256-+LuOcUdkuxsWO1rNVN0M3QfeePzJKHoUFnv9kg/OtMQ='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de memecoins en Solana</title>
 <meta name="referrer" content="no-referrer">
 <style>
 :root {
-  --bg: #07090c; --panel: #0d1117; --panel2: #121821; --line: #1d2633; --ink: #d6dde6; --muted: #6f7d8c; --dim: #3a4654;
-  --green: #22c55e; --red: #f05252; --amber: #f5a524; --cyan: #38bdf8; --violet: #a78bfa; --slate: #94a3b8;
-  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  color-scheme: dark;
-}
-:root[data-theme="light"] {
-  --bg: #f4f6f8; --panel: #ffffff; --panel2: #eef1f4; --line: #d9dfe6; --ink: #111820; --muted: #5d6a78; --dim: #b4bec9;
-  --green: #12863f; --red: #d02c2c; --amber: #b86e00; --cyan: #0878b0; --violet: #6d4fd6; --slate: #56657a;
+  --bg: #f7f5f0; --panel: #ffffff; --panel2: #f2efe8; --line: #e7e2d8; --ink: #2b2a27; --muted: #726e66; --dim: #cdc7ba;
+  --accent: #2f7564; --accent-ink: #ffffff; --soft: #e5f0ec;
+  --green: #2c8352; --red: #bf433a; --amber: #a86d12; --cyan: #2b7394; --violet: #7058c2; --slate: #6f747c;
+  --shadow: 0 1px 2px rgba(60, 50, 30, .06), 0 4px 16px rgba(60, 50, 30, .05);
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1f1e1c; --panel: #292825; --panel2: #32302c; --line: #3e3c37; --ink: #ece9e2; --muted: #a8a399; --dim: #5d5a53;
+    --accent: #6fbfa8; --accent-ink: #10201b; --soft: #263a34;
+    --green: #62c78f; --red: #ee8077; --amber: #e2aa52; --cyan: #72b9d8; --violet: #ae9bef; --slate: #a8adb5;
+    --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1f1e1c; --panel: #292825; --panel2: #32302c; --line: #3e3c37; --ink: #ece9e2; --muted: #a8a399; --dim: #5d5a53;
+  --accent: #6fbfa8; --accent-ink: #10201b; --soft: #263a34;
+  --green: #62c78f; --red: #ee8077; --amber: #e2aa52; --cyan: #72b9d8; --violet: #ae9bef; --slate: #a8adb5;
+  --shadow: none; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--mono); }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 12px 12px 56px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 16px 16px 64px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 .up { color: var(--green); } .down { color: var(--red); } .muted { color: var(--muted); }
-.tag { display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--line); margin-left: 4px; white-space: nowrap; }
-.tag.general { color: var(--green); border-color: var(--green); } .tag.mixto { color: var(--amber); border-color: var(--amber); } .tag.sobreajuste { color: var(--red); border-color: var(--red); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 tr.ref td { border-top: 1px dashed var(--line); color: var(--muted); }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
-.label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
+.label { color: var(--muted); font-size: 13px; font-weight: 600; }
 .num { font-variant-numeric: tabular-nums; }
-button, input, select { font: inherit; }
+button, input, select { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+h1 { font-size: 24px; line-height: 1.2; }
+h2 { font-size: 19px; line-height: 1.3; }
 
-/* Barra superior */
-.top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 6px 2px 12px; border-bottom: 1px solid var(--line); }
-.brand { font-weight: 700; letter-spacing: 0.04em; font-size: 15px; }
-.brand span { color: var(--muted); font-weight: 400; }
-.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; }
+/* Encabezado */
+.top { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; padding: 8px 0 4px; }
+.brand .tagline { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.topctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; padding: 6px 12px; background: var(--panel2); border-radius: 999px; }
 .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
-.pill.live i { background: var(--green); box-shadow: 0 0 0 0 var(--green); animation: pulse 1.6s infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.6); } 100% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } }
-.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.modes button { min-height: 44px; padding: 0 14px; background: transparent; color: var(--muted); border: 0; cursor: pointer; }
-.modes button[aria-pressed="true"] { background: var(--panel2); color: var(--ink); }
-.statusline { color: var(--muted); font-size: 12px; padding: 8px 2px 0; }
+.pill.live i { background: var(--green); animation: pulse 1.6s infinite; }
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: .35; } 100% { opacity: 1; } }
+.modes { display: inline-flex; padding: 4px; gap: 4px; background: var(--panel2); border-radius: 14px; }
+.modes button { min-height: 40px; padding: 0 16px; background: transparent; color: var(--muted); border: 0; border-radius: 10px; cursor: pointer; font-weight: 600; }
+.modes button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.ghost { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); background: transparent; border-radius: 12px; cursor: pointer; color: var(--muted); }
+.statusline { color: var(--muted); font-size: 13.5px; padding: 10px 0 0; }
 .statusline b { color: var(--ink); font-weight: 600; }
-.warn { border-left: 3px solid var(--amber); background: var(--panel); padding: 8px 10px; margin-top: 10px; font-size: 13px; }
+.warn { border: 1px solid var(--line); border-left: 4px solid var(--amber); background: var(--panel); border-radius: 12px; padding: 10px 14px; margin-top: 12px; font-size: 14px; }
+
+/* Monto */
+.amount { margin-top: 16px; }
+.amount .sub { margin-top: 6px; }
+.amtrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: stretch; }
+.amtbox { flex: 1 1 220px; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); }
+.amtbox:focus-within { border-color: var(--accent); }
+.amtbox.bad { border-color: var(--red); }
+.amtbox span { color: var(--muted); }
+.amtbox input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 22px; font-weight: 600; padding: 0; outline: none; font-variant-numeric: tabular-nums; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.preset { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); background: var(--panel2); border-radius: 999px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.preset[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); color: var(--ink); }
+#amtMsg:empty { display: none; }
+#amtMsg.bad { color: var(--red); }
 
 /* Rejillas (primero celular) */
-.grid { display: grid; gap: 10px; margin-top: 10px; }
+.grid { display: grid; gap: 12px; margin-top: 12px; }
 .g-kpi { grid-template-columns: 1fr 1fr; }
 .g-kpi .card:first-child, .g-kpi .card:last-child { grid-column: 1 / -1; }
 .g-main { grid-template-columns: 1fr; }
-.agents { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-@media (min-width: 700px) {
+.agents { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+@media (min-width: 720px) {
+  .wrap { padding-top: 24px; }
+  h1 { font-size: 28px; }
   .g-kpi { grid-template-columns: 1.4fr 1fr 1fr 1.4fr; }
   .g-kpi .card:first-child, .g-kpi .card:last-child { grid-column: auto; }
   .agents { grid-template-columns: repeat(3, 1fr); }
 }
-@media (min-width: 1000px) {
+@media (min-width: 1020px) {
   .agents { grid-template-columns: repeat(6, 1fr); }
   .g-main { grid-template-columns: 1.6fr 1fr; }
 }
-.big { font-size: 30px; font-weight: 700; line-height: 1.1; margin-top: 4px; }
-.mid { font-size: 20px; font-weight: 700; margin-top: 4px; }
-.sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.big { font-size: 30px; font-weight: 700; line-height: 1.15; margin-top: 6px; letter-spacing: -0.01em; }
+.mid { font-size: 21px; font-weight: 700; margin-top: 6px; }
+.sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
 
-.counters { display: flex; gap: 12px; align-items: center; }
-.counters dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 13px; flex: 1; }
+.counters { display: flex; gap: 14px; align-items: center; }
+.counters dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 3px 14px; font-size: 14px; flex: 1; }
 .counters dt { color: var(--muted); }
 .counters dd { margin: 0; text-align: right; }
 
-.agent { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--c); border-radius: 6px; padding: 9px 10px; }
-.agent .h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-.agent .nm { color: var(--c); font-weight: 700; }
+.agent { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.agent .h { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.agent .nm { font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+.agent .nm::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .agent .ct { font-size: 18px; font-weight: 700; }
-.agent .ds { color: var(--muted); font-size: 11.5px; margin-top: 3px; min-height: 2.8em; }
+.agent .ds { color: var(--muted); font-size: 12.5px; margin-top: 4px; min-height: 2.9em; }
 
 /* Gráficas */
-.chead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.chead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.tab, .zb, .chip, .btn { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); border-radius: 6px; cursor: pointer; }
-.tab[aria-pressed="true"], .chip[aria-pressed="true"] { border-color: var(--ink); }
-.zb { min-width: 44px; padding: 0; }
+.tab, .zb, .chip, .btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; cursor: pointer; }
+.tab, .chip { border-radius: 999px; }
+.tab[aria-pressed="true"], .chip[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); }
+.zb { min-width: 44px; padding: 0; font-size: 18px; }
 .cwrap { position: relative; }
-canvas.ch { width: 100%; display: block; touch-action: pan-y; cursor: crosshair; border-radius: 4px; }
+canvas.ch { width: 100%; display: block; touch-action: pan-y; cursor: crosshair; border-radius: 10px; }
 #priceCanvas { height: 300px; }
 #eqCanvas { height: 220px; }
-.tip { position: absolute; top: 6px; pointer-events: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.4; max-width: 230px; display: none; z-index: 2; }
+.tip { position: absolute; top: 6px; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 8px 10px; font-size: 12.5px; line-height: 1.45; max-width: 240px; display: none; z-index: 2; }
 .tip div:first-child { color: var(--muted); }
-.hint { color: var(--muted); font-size: 11.5px; margin-top: 6px; }
-.replay { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-.replay input[type=range] { flex: 1 1 200px; min-height: 44px; accent-color: var(--green); }
-.btn.primary { background: var(--green); color: #04140a; border-color: var(--green); font-weight: 700; }
+.hint { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+.replay { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.replay input[type=range] { flex: 1 1 200px; min-height: 44px; accent-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; padding: 0 20px; }
 
 /* Bitácora */
-.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-.chip { font-size: 13px; }
-.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; }
-.search { width: 100%; min-height: 44px; font-size: 16px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); margin-bottom: 8px; }
-#log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; font-size: 12.5px; }
-#log li { padding: 6px 2px; border-bottom: 1px dashed var(--line); display: grid; grid-template-columns: 44px 1fr; gap: 2px 8px; }
-#log .t { color: var(--muted); }
-#log .a { color: var(--c); font-weight: 700; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.chip { font-size: 13.5px; min-height: 40px; }
+.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 7px; }
+.search { width: 100%; min-height: 46px; font-size: 16px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); margin-bottom: 10px; }
+#log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; font-size: 13.5px; }
+#log li { padding: 8px 2px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 48px 1fr; gap: 2px 8px; }
+#log .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+#log .a { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+#log .a::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 #log .m { grid-column: 2; }
 
-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-th { color: var(--muted); font-weight: 400; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 500; }
 td.r, th.r { text-align: right; }
 .scroll { overflow-x: auto; }
-.addr { color: var(--muted); font-size: 11px; word-break: break-all; }
-.tag { font-size: 11px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 4px; white-space: nowrap; }
+.addr { color: var(--muted); font-size: 11.5px; font-family: var(--mono); word-break: break-all; }
+.tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--panel2); margin-left: 4px; white-space: nowrap; }
+.tag.general { color: var(--green); } .tag.mixto { color: var(--amber); } .tag.sobreajuste { color: var(--red); }
 
-.fs13{font-size:13px} .mb6{margin-bottom:6px} .mb8{margin-bottom:8px} .mt4{margin-top:4px} .mt6{margin-top:6px} .mt10{margin-top:10px} .mt14{margin-top:14px} .my14{margin:14px 0 6px}
-details { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
-summary { min-height: 48px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 700; }
-details > div { padding: 0 12px 12px; }
-fieldset { border: 0; padding: 0; margin: 0 0 14px; }
-legend { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; padding: 0; }
-.field { display: grid; grid-template-columns: 1fr 112px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); }
-.field small, .check small { display: block; color: var(--muted); font-size: 11.5px; }
-.field input { min-height: 44px; width: 100%; font-size: 16px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); text-align: right; }
-.check { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 4px 0; border-bottom: 1px dashed var(--line); cursor: pointer; }
-.check input { width: 22px; height: 22px; accent-color: var(--green); flex: none; }
-ol, ul { padding-left: 18px; margin: 6px 0; }
-li { margin-bottom: 4px; }
-a { color: var(--cyan); }
-.foot { color: var(--muted); font-size: 11.5px; margin-top: 18px; }
+.fs13{font-size:14px} .mb6{margin-bottom:6px} .mb8{margin-bottom:8px} .mt4{margin-top:4px} .mt6{margin-top:6px} .mt10{margin-top:10px} .mt14{margin-top:14px} .my14{margin:16px 0 6px}
+details { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 18px; cursor: pointer; font-family: var(--serif); font-size: 17px; font-weight: 600; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-family: var(--sans); font-size: 20px; color: var(--muted); }
+details[open] > summary::after { content: "−"; }
+details > div { padding: 0 18px 18px; }
+fieldset { border: 0; padding: 0; margin: 0 0 18px; }
+legend { color: var(--ink); font-weight: 600; font-size: 14px; margin-bottom: 4px; padding: 0; }
+.field { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.field small, .check small { display: block; color: var(--muted); font-size: 12.5px; }
+.field input { min-height: 44px; width: 100%; font-size: 16px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-align: right; }
+.check { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+ol, ul { padding-left: 20px; margin: 8px 0; }
+li { margin-bottom: 6px; }
+p { margin: 10px 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+.foot { color: var(--muted); font-size: 12.5px; margin-top: 22px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
-    <div class="brand">MESA AUTÓNOMA <span>· 6 agentes · Solana</span></div>
-    <span class="pill" id="modePill"><i></i><span id="modeTxt">Repetición</span></span>
-    <div class="modes" role="group" aria-label="Fuente de precios">
-      <button type="button" id="mReplay" aria-pressed="true">Repetición</button>
-      <button type="button" id="mLive" aria-pressed="false">En vivo</button>
+  <header class="top">
+    <div class="brand">
+      <h1>Simulador de memecoins</h1>
+      <div class="tagline">6 agentes con reglas fijas · Solana · dinero ficticio</div>
     </div>
-  </div>
+    <div class="topctl">
+      <span class="pill" id="modePill"><i></i><span id="modeTxt">Repetición</span></span>
+      <div class="modes" role="group" aria-label="Fuente de precios">
+        <button type="button" id="mReplay" aria-pressed="true">Repetición</button>
+        <button type="button" id="mLive" aria-pressed="false">En vivo</button>
+      </div>
+      <button type="button" class="ghost" id="themeBtn" aria-label="Cambiar entre tema automático, claro y oscuro">Tema: automático</button>
+    </div>
+  </header>
   <div class="statusline" id="statusLine"></div>
   <div class="warn" id="liveWarn" hidden></div>
+
+  <section class="card amount" aria-labelledby="amtTitle">
+    <h2 id="amtTitle">¿Con cuánto quieres simular?</h2>
+    <p class="sub">Dinero ficticio. Escribe un monto en pesos, de 100 a 1,000,000, y la simulación empieza de nuevo con ese monto.</p>
+    <div class="amtrow">
+      <label class="sr" for="amtIn">Monto en pesos mexicanos</label>
+      <div class="amtbox" id="amtBox"><span aria-hidden="true">$</span><input id="amtIn" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" aria-describedby="amtMsg"><span aria-hidden="true">MXN</span></div>
+      <button type="button" class="btn primary" id="amtGo">Simular</button>
+    </div>
+    <div class="presets" id="presets" role="group" aria-label="Montos rápidos"></div>
+    <p class="sub" id="amtMsg" role="status" aria-live="polite"></p>
+  </section>
 
   <div class="grid g-kpi">
     <div class="card">
@@ -153,6 +213,7 @@ a { color: var(--cyan); }
       <div class="label">PnL</div>
       <div class="mid num" id="kPnl">–</div>
       <div class="sub num" id="kPnlSub">–</div>
+      <div class="sub num" id="kPnlWhy"></div>
     </div>
     <div class="card">
       <div class="label">Capital inicial</div>
@@ -241,6 +302,7 @@ a { color: var(--cyan); }
     <summary>Por qué quedó en pérdida y qué aprendí</summary>
     <div>
       <p>La técnica sí ganó en las 3 horas de muestra, pero las comisiones se comieron todo y un poco más.</p>
+      <p class="sub">Esta sección se calculó con un monto de ejemplo de 1,000 MXN. Los números de arriba sí usan el monto que escribas.</p>
       <div class="scroll"><table><thead><tr><th>Causa, con 1,000 MXN</th><th class="r">MXN</th></tr></thead><tbody id="lsBreak"></tbody></table></div>
       <p class="sub">Phantom y los pools cobran en cada compra y en cada venta. Con 22 operaciones de unos 5 dólares, eso pesa más que lo que ganó la técnica.</p>
       <div class="mt14 label">Variantes probadas con los mismos datos</div>
@@ -269,7 +331,7 @@ a { color: var(--cyan); }
   </details>
 
   <details>
-    <summary>Reglas y capital</summary>
+    <summary>Reglas</summary>
     <div>
       <p class="sub">Cambia un valor y todo se recalcula. Las reglas de saldo son para el error del video: el bot duplicó y siguió operando hasta volver al inicio.</p>
       <div id="controls"></div>
@@ -320,7 +382,7 @@ a { color: var(--cyan); }
         <li>Los stops se venden justo al precio del stop. En la realidad se ejecutan tarde y casi siempre más abajo.</li>
         <li>No cuenta rugs, tokens que no se pueden vender, bots que se adelantan a tu orden ni transacciones fallidas.</li>
         <li>Supongo que la liquidez está quemada porque son pools canónicos de PumpSwap, como el bot del video.</li>
-        <li>Con 1,000 pesos cada operación es de unos 5 dólares, así que las comisiones fijas pesan mucho.</li>
+        <li>Con montos chicos, como 1,000 pesos, cada operación es de unos 5 dólares y las comisiones fijas pesan mucho. Con montos grandes, cada compra mueve más el precio de un pool chico.</li>
         <li>La mayoría de las memecoins pierden casi todo su valor. Nunca compartas tu frase de recuperación de Phantom.</li>
       </ul>
     </div>
@@ -837,14 +899,16 @@ var Live = (function () {
   var API = "https://api.geckoterminal.com/api/v2";
   var B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   var SOL_MINT = "So11111111111111111111111111111111111111112";
-  // El API público sin clave tiene un límite por minuto que comparte cada IP.
-  // Probado en GitHub Pages (13 dic 2026): ráfagas de 6 lecturas seguidas
-  // provocaron respuestas 429. Por eso leemos menos y con pausas.
-  var MAX_CALLS_PER_MIN = 6;
-  var MIN_GAP_MS = 2500;       // pausa mínima entre dos lecturas
-  var INFO_RETRY_MS = 120000;  // si falla la lectura de dueños, se reintenta en 2 min
-  var BACKOFF_MS = 90000;      // pausa tras un 429 o un bloqueo
-  var WATCH = 5;
+  // Límite oficial del API sin clave: "~5 calls/min (dynamic, varies by server load)",
+  // compartido por IP (docs.coingecko.com/docs/keyless-public-api, leído el 13 dic 2026).
+  // Usamos 4 por minuto, separadas 12 s, para quedar por debajo aunque el límite baje.
+  var MAX_CALLS_PER_MIN = 4;
+  var MIN_GAP_MS = 12000;       // pausa mínima entre dos lecturas
+  var TRENDING_EVERY_MS = 300000; // la lista de pools en tendencia se pide cada 5 min
+  var INFO_RETRY_MS = 120000;   // si falla la lectura de dueños, se reintenta en 2 min
+  var BACKOFF_MIN_MS = 60000;   // tras un 429 o un bloqueo: 1, 2, 4 y hasta 5 min
+  var BACKOFF_MAX_MS = 300000;
+  var WATCH = 3;
 
   function addrOf(id) {
     if (typeof id !== "string") return null;
@@ -865,6 +929,12 @@ var Live = (function () {
     var lastTickOk = null;
     var rotate = 0;
     var lastCall = 0;
+    var lastTrending = -Infinity;
+    var backoffMs = BACKOFF_MIN_MS;
+    function hitLimit() {
+      backoffUntil = opts.now() + backoffMs;
+      backoffMs = Math.min(BACKOFF_MAX_MS, backoffMs * 2);
+    }
     var sleep = opts.sleep || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
     function get(path) {
@@ -883,12 +953,13 @@ var Live = (function () {
         }).catch(function () {
           // El navegador no deja ver la respuesta (por ejemplo un 429 sin permiso CORS)
           // o no hay internet. Se trata como límite: pausa y luego se reintenta.
-          backoffUntil = opts.now() + BACKOFF_MS;
+          hitLimit();
           throw new Error("bloqueo");
         });
       }).then(function (r) {
-        if (r.status === 429) { backoffUntil = opts.now() + BACKOFF_MS; throw new Error("429"); }
+        if (r.status === 429) { hitLimit(); throw new Error("429"); }
         if (!r.ok) throw new Error("http " + r.status);
+        backoffMs = BACKOFF_MIN_MS;
         return r.text();
       }).then(function (text) {
         if (text.length > 3000000) throw new Error("respuesta demasiado grande");
@@ -972,7 +1043,12 @@ var Live = (function () {
       var nowS = Math.floor(opts.now() / 1000);
       var lastComplete = Math.floor(nowS / 60) * 60 - 60;
       var notes = [];
-      return get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) {
+      var needTrending = !watch.length || opts.now() - lastTrending >= TRENDING_EVERY_MS;
+      var first = needTrending
+        ? get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) { lastTrending = opts.now(); return json; })
+        : Promise.resolve(null);
+      return first.then(function (json) {
+        if (json === null) return;
         var recs = parseTrending(json);
         recs.sort(function (a, b) { return b.h1 - a.h1; });
         recs.forEach(upsert);
@@ -1076,7 +1152,6 @@ const DEFAULTS = {
   solMxnAsk: 1142.30, solMxnBid: 1141.48, solUsd: 57.59, usdMxn: 19.83, bitsoSolWithdraw: 0.00078, speiOutMxn: 0, baseFeeSol: 0.000005, rentSol: 0.00203928
 };
 const GROUPS = [
-  { title: "Tu dinero", items: [{ k: "capitalMxn", label: "Capital inicial", unit: "MXN", step: 100, min: 100 }] },
   { title: "Reglas de saldo", items: [
     { k: "goalOn", label: "Parar al llegar a la meta", check: true },
     { k: "goalPct", label: "Meta de ganancia", unit: "%", step: 1, min: 1, help: "100% es duplicar. Al llegar vende todo y deja de operar." },
@@ -1194,11 +1269,11 @@ function Chart(canvas, tip, cfg) {
     let lo = Infinity, hi = -Infinity;
     for (let i = i0; i <= i1; i++) { const r = cfg.range(i); if (r) { lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); } }
     (cfg.refs ? cfg.refs() : []).forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
-    if (!isFinite(lo)) { g.fillStyle = css("--muted"); g.font = "12px " + css("--mono"); g.fillText("Sin datos todavía", d.L + 8, d.T + 20); return; }
+    if (!isFinite(lo)) { g.fillStyle = css("--muted"); g.font = "12px " + css("--sans"); g.fillText("Sin datos todavía", d.L + 8, d.T + 20); return; }
     const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.01 || 1;
     lo -= pad; hi += pad;
     const Y = v => d.T + (hi - v) / (hi - lo) * ph;
-    g.font = "11px " + css("--mono");
+    g.font = "11.5px " + css("--sans");
     g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
     for (let q = 0; q <= 4; q++) {
       const v = lo + (hi - lo) * q / 4, y = Math.round(Y(v)) + 0.5;
@@ -1378,7 +1453,7 @@ const eqChart = Chart($("eqCanvas"), $("eqTip"), {
       g.stroke();
     };
     line(resNo, s.css("--dim"), 1.5);
-    line(res, s.css("--cyan"), 2);
+    line(res, s.css("--accent"), 2.25);
     res.trades.forEach(t => {
       if (t.iOut > cur || t.iOut < s.i0 || t.iOut > s.i1) return;
       const v = eqMxn(res, t.iOut); if (v === null) return;
@@ -1472,6 +1547,10 @@ function renderKpis() {
   $("kSaldoSub").textContent = "En Phantom " + usd(eq) + " · sin reglas " + mxn(resNo.eqSeries.length ? mxnOf(resNo, resNo.eqSeries[j]) : m);
   const pe = $("kPnl"); pe.textContent = sgn(d, nf2.format) + " MXN"; pe.className = "mid num " + (d >= 0 ? "up" : "down");
   $("kPnlSub").textContent = pct(d / P.capitalMxn * 100) + " · " + (mode === "live" ? "desde que abriste el modo en vivo" : "en la repetición");
+  const rampMxn = res.exitNoTrade.mxn - P.capitalMxn, tradeMxn = m - res.exitNoTrade.mxn;
+  const nOpen = snap() ? snap().open.length : 0;
+  $("kPnlWhy").textContent = "Entrar y salir de Bitso: " + sgn(rampMxn, nf2.format) + " · Operaciones: " + sgn(tradeMxn, nf2.format) +
+    (nOpen ? " (incluye " + nOpen + (nOpen === 1 ? " posición abierta, valuada" : " posiciones abiertas, valuadas") + " como si vendieras ahora)" : "");
   $("kCap").textContent = mxn(P.capitalMxn);
   $("kCapSub").textContent = "Solo entrar y salir: " + mxn(res.exitNoTrade.mxn);
   const tr = res.trades.filter(t => t.iOut <= cur), w = tr.filter(t => t.pnlUsd > 0).length, l = tr.length - w;
@@ -1484,8 +1563,8 @@ function renderKpis() {
   $("cSlip").textContent = nf2.format(f.slipUsd * P.usdMxn) + " MXN";
   const note = $("ruleNote");
   if (res.halted && res.halted.i <= cur) note.textContent = "Regla activada a las " + clockOf(res.halted.i) + ": " + res.halted.reason;
-  else if (mode === "replay" && !res.halted) note.textContent = "Línea azul con reglas de saldo, gris sin ellas. En esta repetición ninguna regla se activó; baja la meta a 2% en Reglas para verla actuar.";
-  else note.textContent = "Línea azul con reglas de saldo, gris sin ellas. Puntos verdes y rojos: ventas con ganancia o pérdida.";
+  else if (mode === "replay" && !res.halted) note.textContent = "Línea de color con reglas de saldo, gris sin ellas. En esta repetición ninguna regla se activó; baja la meta a 2% en Reglas para verla actuar.";
+  else note.textContent = "Línea de color con reglas de saldo, gris sin ellas. Puntos verdes y rojos: ventas con ganancia o pérdida.";
 }
 function renderAgents() {
   const box = $("agents"); box.textContent = "";
@@ -1693,10 +1772,58 @@ function renderLessons() {
   $("lsCost").textContent = "Cada operación completa (comprar y luego vender al mismo precio) cuesta entre " + nf2.format(rc.min) + "% y " + nf2.format(rc.max) + "% de lo que compras, con compras de unos 5 dólares. Para ganar, la moneda tiene que subir más que eso cada vez.";
 }
 renderLessons();
-$("usePrudent").addEventListener("click", () => { params = Object.assign({}, DEFAULTS, LESSONS.prudent); buildControls(); recompute(); window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); });
-$("reset").addEventListener("click", () => { params = Object.assign({}, DEFAULTS); buildControls(); recompute(); });
+$("usePrudent").addEventListener("click", () => { params = Object.assign({}, DEFAULTS, LESSONS.prudent, { capitalMxn: params.capitalMxn }); buildControls(); recompute(); window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); });
+$("reset").addEventListener("click", () => { params = Object.assign({}, DEFAULTS, { capitalMxn: params.capitalMxn }); buildControls(); recompute(); });
 
-buildControls(); buildChips();
+/* ---------- Monto a simular ---------- */
+const AMT_MIN = 100, AMT_MAX = 1000000, PRESETS = [500, 1000, 5000, 10000];
+// Solo acepta dígitos, comas de miles y hasta 2 decimales. Todo lo demás se rechaza.
+function parseAmount(raw) {
+  const t = String(raw).trim().replace(/^\$\s*/, "").replace(/\s*mxn$/i, "");
+  if (!/^(\d{1,7}|\d{1,3}(,\d{3}){1,2})(\.\d{1,2})?$/.test(t)) return { err: "Escribe solo números, por ejemplo 2500 o 2,500." };
+  const v = Number(t.replace(/,/g, ""));
+  if (!isFinite(v)) return { err: "Escribe solo números, por ejemplo 2500." };
+  if (v < AMT_MIN) return { err: "El mínimo es " + nf0.format(AMT_MIN) + " MXN." };
+  if (v > AMT_MAX) return { err: "El máximo es " + nf0.format(AMT_MAX) + " MXN." };
+  return { v: Math.round(v * 100) / 100 };
+}
+function showAmount() {
+  $("amtIn").value = nf0.format(params.capitalMxn).replace(/\u00a0/g, " ");
+  document.querySelectorAll(".preset").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === params.capitalMxn)));
+}
+function applyAmount(raw) {
+  const r = parseAmount(raw), msg = $("amtMsg");
+  $("amtBox").classList.toggle("bad", !!r.err);
+  $("amtIn").setAttribute("aria-invalid", String(!!r.err));
+  if (r.err) { msg.className = "sub bad"; msg.textContent = r.err; return; }
+  params.capitalMxn = r.v;
+  showAmount(); recompute();
+  if (mode === "replay") { priceChart.reset(); eqChart.reset(); startPlay(true); }
+  msg.className = "sub";
+  msg.textContent = "Simulando con " + mxn(r.v) + "." + (r.v > 50000 ? " Con montos grandes cada compra mueve más el precio de estos pools chicos, y en la realidad sería peor." : "");
+}
+PRESETS.forEach(v => {
+  const b = el("button", "preset", nf0.format(v)); b.type = "button"; b.dataset.v = String(v);
+  b.addEventListener("click", () => applyAmount(String(v)));
+  $("presets").appendChild(b);
+});
+$("amtGo").addEventListener("click", () => applyAmount($("amtIn").value));
+$("amtIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); applyAmount($("amtIn").value); } });
+$("amtIn").addEventListener("input", () => { $("amtBox").classList.remove("bad"); $("amtIn").removeAttribute("aria-invalid"); });
+
+/* ---------- Tema ---------- */
+const THEMES = [["", "automático"], ["light", "claro"], ["dark", "oscuro"]];
+let themeIx = 0;
+$("themeBtn").addEventListener("click", () => {
+  themeIx = (themeIx + 1) % THEMES.length;
+  const [t, name] = THEMES[themeIx];
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  $("themeBtn").textContent = "Tema: " + name;
+  renderAll();
+});
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!themeIx) renderAll(); });
+
+buildControls(); buildChips(); showAmount();
 recompute();
 priceChart.reset(); eqChart.reset();
 startPlay(true);

@@ -1,33 +1,47 @@
-# Cambios
+# Changelog
 
-Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [1.2.0] - 2026-12-13
+
+### Added
+- Amount field at the top of the page with preset values. Input is validated (digits only, 100 to 1,000,000 MXN) and a valid amount restarts the simulation.
+- Profit and loss breakdown: cost of entering and leaving through the exchange, and result of the trades, including open positions valued at their current exit price.
+- Light and dark themes that follow the system setting, with a manual toggle.
+
+### Changed
+- Redesigned interface: rounded cards, more spacing, a readable sans-serif typeface and softer colors. Mobile-first layout preserved.
+- README, SECURITY.md and this changelog rewritten in English. Documentation uses a generic example amount and contains no personal details.
+
+### Fixed
+- Live mode exceeded GeckoTerminal's keyless limit (about 5 calls per minute per IP, per the [CoinGecko documentation](https://docs.coingecko.com/docs/keyless-public-api)). It now makes at most 4 calls per minute, at least 12 seconds apart, refreshes the trending list every 5 minutes, follows at most 3 pools and backs off exponentially from 1 to 5 minutes after a rate-limit response.
 
 ## [1.1.0] - 2026-12-13
 
-### Agregado
-- Reglas para operar menos: máximo de compras, no recomprar un token que tocó su stop y comprar solo si subió más que el costo de la operación completa.
-- Reglas para esperar antes de vender: stop al cierre de la vela, velas seguidas bajo el stop, tiempo mínimo y venta inmediata ante una caída fuerte.
-- 7 variantes nuevas en la tabla, incluida "una posición a la vez y solo salen los límites", y el costo de una operación completa (4.3% a 5.2%).
-- Capturas del simulador en `docs/` y README nuevo.
+### Added
+- Trade-frequency rules: maximum number of buys, no re-entry after a stop-loss, and entry only when the recent move exceeds the full round-trip cost.
+- Exit-confirmation rules: stop-loss on candle close, consecutive closes below the stop, minimum holding time and an immediate exit on a sharp drop.
+- Seven new variants in the comparison table, including "one position at a time, exits only through the limits", and the cost of a full round trip (4.3% to 5.2%).
+- Screenshots in `docs/` and a new README.
 
-### Corregido
-- Modo en vivo: GeckoTerminal limitaba las lecturas (429) y el navegador solo veía "Failed to fetch". Ahora las espacia (6 por minuto, 2.5 s entre cada una), espera 90 s si lo frenan y reintenta los datos de dueños cada 2 minutos en vez de rendirse tras 3 fallos.
+### Fixed
+- Live mode: GeckoTerminal rate-limited requests (HTTP 429) and the browser reported only "Failed to fetch". Requests were spaced out, a pause was added after rate limiting, and holder data is retried every 2 minutes instead of giving up after 3 failures.
 
-### Seguridad
-- SECURITY.md explica qué ven GitHub y GeckoTerminal de quien abre la página.
+### Security
+- SECURITY.md documents what GitHub and GeckoTerminal can see about visitors.
 
 ## [1.0.0] - 2026-12-13
 
-### Agregado
-- Simulador en MXN con 6 agentes (Scout, Filter, Analyst, Executor, Risk, Logger) y todas las comisiones de Bitso, Solana, PumpSwap y Phantom o Jupiter.
-- Repetición de 3 horas de velas reales de 1 minuto (4 memecoins) del 13 de diciembre de 2026.
-- Modo en vivo que lee la API pública de GeckoTerminal, con límite de peticiones y validación de datos.
-- Reglas de saldo: meta de ganancia, devolver parte de lo ganado y pérdida máxima.
-- Gráfica de velas táctil (arrastrar, pellizcar, tocar para ver detalles) y curva de capital.
-- Sección "Por qué quedó en pérdida y qué aprendí": desglose por causa y 9 variantes probadas en la muestra y en 5 horas anteriores de BEAT y JOB.
-- Filtro opcional "comprar solo si subió en la última hora" y botón de variante prudente.
-- README, SECURITY.md y este CHANGELOG.
+### Added
+- MXN simulator with six agents (Scout, Filter, Analyst, Executor, Risk, Logger) and every fee from Bitso, Solana, PumpSwap and Phantom or Jupiter.
+- Replay of three hours of real one-minute candles (four memecoins) from 13 December 2026.
+- Live mode reading the public GeckoTerminal API, with request limits and data validation.
+- Balance rules: profit target, maximum give-back of gains and maximum loss.
+- Touch-enabled candlestick chart (drag, pinch, tap for details) and equity curve.
+- Section explaining the loss: breakdown by cause and nine variants evaluated on the sample and on five earlier hours of BEAT and JOB.
+- Optional "buy only if it rose in the last hour" filter and a conservative-variant button.
+- README, SECURITY.md and this changelog.
 
-### Seguridad
-- CSP estricta con huellas sha256, conexión solo a la API de GeckoTerminal, sin dependencias externas, sin `innerHTML` y `referrer` desactivado.
-- `.gitignore` para evitar subir archivos `.env` y otros secretos por accidente.
+### Security
+- Strict CSP with sha256 hashes, connections limited to the GeckoTerminal API, no external dependencies, no `innerHTML` and referrer disabled.
+- `.gitignore` to prevent `.env` files and other secrets from being committed by accident.
