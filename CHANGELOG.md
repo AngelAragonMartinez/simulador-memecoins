@@ -2,6 +2,14 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.3] - 2026-12-13
+
+### Fixed
+- Live mode no longer shows the replay range ("Tramo 07:08 → 09:08 h") before the first reading; it says it is waiting for the first reading and then shows the real live range.
+- The status line shows what is being read ("Leyendo tendencias", "Leyendo velas 2 de 3") instead of only "Leyendo ahora".
+- If the first reading has not arrived after 90 seconds, the page says so and names the likely causes (connection, the free limit, or a content blocker such as Brave Shields) instead of loading forever. It keeps retrying every minute.
+- If a reading has not finished after 2 minutes (for example, because the phone paused the page), the page starts a new one instead of waiting forever. Late answers from the old reading are ignored.
+
 ## [1.4.2] - 2026-12-13
 
 ### Fixed

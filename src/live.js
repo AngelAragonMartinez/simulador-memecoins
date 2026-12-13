@@ -37,6 +37,7 @@ var Live = (function () {
     var lastCall = 0;
     var lastTrending = -Infinity;
     var backoffMs = BACKOFF_MIN_MS;
+    var reading = null;      // qué se está leyendo ahora, para mostrar avance
     function hitLimit() {
       backoffUntil = opts.now() + backoffMs;
       backoffMs = Math.min(BACKOFF_MAX_MS, backoffMs * 2);
@@ -167,6 +168,7 @@ var Live = (function () {
       var notes = [];
       var gotAny = false; // la hora de "última lectura" solo avanza si llegó algún dato real
       var needTrending = !watch.length || opts.now() - lastTrending >= TRENDING_EVERY_MS;
+      reading = needTrending ? { what: "tendencia", i: 0, n: 0 } : null;
       var first = needTrending
         ? get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) { lastTrending = opts.now(); gotAny = true; return json; })
         : Promise.resolve(null);
@@ -187,6 +189,7 @@ var Live = (function () {
         if (!need.length || needTrending) return;
         var p = need[0];
         p.infoNextAt = t + INFO_RETRY_MS;
+        reading = { what: "duenos", i: 0, n: 0 };
         return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); gotAny = true; })
           .catch(function (e) { notes.push("Sin datos de dueños de " + p.sym + ": " + why(e) + "."); });
       }).then(function () {
@@ -196,10 +199,11 @@ var Live = (function () {
         // primero los que no tienen velas recientes
         rest.sort(function (a, b) { return lastTs(pools[a]) - lastTs(pools[b]); });
         rest.forEach(function (a) { want.push(a); });
-        var failed = 0;
+        var failed = 0, i = 0;
         return want.reduce(function (pr, a) {
           return pr.then(function () {
             if (opts.now() < backoffUntil) return;
+            i++; reading = { what: "velas", i: i, n: want.length };
             return get("/networks/solana/pools/" + a + "/ohlcv/minute?aggregate=1&limit=60&currency=usd")
               .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); gotAny = true; })
               .catch(function (e) {
@@ -210,6 +214,7 @@ var Live = (function () {
           });
         }, Promise.resolve());
       }).then(function () {
+        reading = null;
         if (startTs === null) startTs = lastComplete;
         if (gotAny) lastTickOk = opts.now();
         rotate++;
@@ -256,8 +261,11 @@ var Live = (function () {
     }
 
     return {
-      tick: tick, build: build,
-      status: function () { return { lastOk: lastTickOk, backoffUntil: backoffUntil, startTs: startTs, calls: countRecent() }; },
+      tick: function (priority) {
+        return tick(priority).then(null, function (e) { reading = null; throw e; });
+      },
+      build: build,
+      status: function () { return { lastOk: lastTickOk, backoffUntil: backoffUntil, startTs: startTs, calls: countRecent(), reading: reading }; },
       _parseTrending: parseTrending
     };
   }

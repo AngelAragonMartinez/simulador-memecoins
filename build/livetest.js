@@ -54,4 +54,15 @@ const L = Live.create({ fetch, now: () => now, sleep });
   const L7 = Live.create({ fetch: () => resp({}, 429), now: () => now, sleep }); const waits = [];
   for (let k = 0; k < 4; k++) { await L7.tick([]).catch(() => {}); waits.push(Math.round((L7.status().backoffUntil - now) / 1000)); now = L7.status().backoffUntil + 1000; }
   console.log('pausas tras 429 seguidos (s)', waits.join(','));
+  // Avance visible: durante la lectura se sabe qué se lee, y al terminar o fallar se limpia
+  const seen = [];
+  const L8 = Live.create({ fetch: (u) => { seen.push(L8.status().reading); return fetch(u); }, now: () => now, sleep });
+  now = Math.ceil(now / 60000) * 60000 + 4000; await L8.tick([]);
+  const kinds = seen.map(r => r ? (r.what === 'velas' ? 'velas ' + r.i + '/' + r.n : r.what) : 'nada');
+  console.log('avance:', kinds.join(', '), '| al terminar', L8.status().reading);
+  if (kinds[0] !== 'tendencia' || !kinds.some(k => k.startsWith('velas')) || L8.status().reading !== null) process.exit(1);
+  const L9 = Live.create({ fetch: () => Promise.reject(new Error('x')), now: () => now, sleep });
+  await L9.tick([]).catch(() => {});
+  if (L9.status().reading !== null) { console.log('avance no se limpió tras fallar'); process.exit(1); }
+  console.log('avance tras fallar:', L9.status().reading);
 })();

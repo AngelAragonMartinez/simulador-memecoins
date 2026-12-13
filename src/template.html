@@ -675,6 +675,8 @@ let DATA = REPLAY, toks = [], res = null, resNo = null;
 let cur = 0;               // minuto absoluto que se muestra
 let selTok = 0, agentFilter = "all", query = "";
 let playing = null, liveTimer = null, live = null, liveBusy = false, liveNextAt = 0, freshTimer = null;
+// Para detectar una primera lectura que no llega y una lectura que se quedó atorada
+let liveSince = 0, liveBusySince = 0, liveGen = 0, liveSlowShown = false;
 
 function clockOf(idx, withSec) {
   const d = new Date((DATA.firstTs + idx * DATA.step - 6 * 3600) * 1000);
@@ -1231,7 +1233,8 @@ const hhmmss = ms => new Date(ms - 6 * 3600000).toISOString().slice(11, 19);
 function renderStatus() {
   $("clock").textContent = clockOf(cur) + " h";
   $("modeTxt").textContent = mode === "live" ? "En vivo" : "Repetición";
-  $("span").textContent = clockOf(DATA.replayStart) + " → " + clockOf(lastIdx()) + " h";
+  // En vivo, antes de la primera lectura, no se muestra el tramo de la repetición
+  $("span").textContent = mode === "live" && DATA === REPLAY ? "esperando la primera lectura" : clockOf(DATA.replayStart) + " → " + clockOf(lastIdx()) + " h";
   $("spanSrc").textContent = (mode === "live" ? "en vivo" : "13 dic 2026") + " · UTC−6 · velas de 1 min · GeckoTerminal";
   renderFresh();
   $("replayBox").hidden = mode === "live";
@@ -1257,11 +1260,34 @@ function renderFresh() {
   const last = el("b", null, st && st.lastOk ? hhmmss(st.lastOk) + " h" : "pendiente");
   if (age !== null) part("Última lectura ", last, el("span", stale ? "old" : null, " (hace " + (age < 120 ? age + " s" : Math.floor(age / 60) + " min") + ")"));
   else part("Última lectura ", last);
-  if (liveBusy) part("Leyendo ahora");
+  if (liveBusy) {
+    const rd = st && st.reading;
+    part(!rd ? "Leyendo ahora"
+      : rd.what === "tendencia" ? "Leyendo tendencias"
+      : rd.what === "duenos" ? "Leyendo dueños"
+      : "Leyendo velas " + rd.i + " de " + rd.n);
+  }
   else if (st && st.backoffUntil > now) part("Pausa por límite, reintento en " + Math.ceil((st.backoffUntil - now) / 1000) + " s");
   else if (liveNextAt) part("Siguiente en " + Math.max(0, Math.ceil((liveNextAt - now) / 1000)) + " s");
   part("UTC−6");
   part("Dinero ficticio");
+  liveGuard(st, now);
+}
+// Si en 90 s no llega la primera lectura, se dice en vez de seguir cargando.
+// Si una lectura lleva más de 2 min sin terminar (el teléfono pausó la página), se empieza otra.
+function liveGuard(st, now) {
+  if (mode !== "live") return;
+  if (liveBusy && liveBusySince && now - liveBusySince > 120000) {
+    liveGen++; liveBusy = false;
+    if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+    liveTick(false);
+    return;
+  }
+  if (!(st && st.lastOk) && liveSince && now - liveSince > 90000 && !liveSlowShown) {
+    liveSlowShown = true;
+    setState("error");
+    liveWarn("Ya pasó minuto y medio y no llega la primera lectura de GeckoTerminal. Puede ser la conexión, el límite gratuito del sitio o un bloqueador de contenido del navegador (por ejemplo los escudos de Brave) que no deja que la página lea api.geckoterminal.com. No invento datos: sigo intentando cada minuto y puedes volver a Repetición.");
+  }
 }
 
 /* ---------- Repetición ---------- */
@@ -1298,6 +1324,7 @@ function setMode(m) {
     stopPlay();
     if (!live) live = Live.create({ fetch: (u, o) => window.fetch(u, o), now: () => Date.now() });
     setState("loading");
+    liveSince = Date.now(); liveSlowShown = false;
     liveWarn("Conectando con GeckoTerminal. La primera lectura tarda cerca de un minuto, porque la página pide pocos datos para no pasar el límite gratuito.");
     renderStatus();
     if (!freshTimer) freshTimer = setInterval(renderFresh, 5000);
@@ -1310,16 +1337,20 @@ function openPools() {
 }
 function liveTick(first) {
   if (mode !== "live" || liveBusy) return;
-  liveBusy = true; liveNextAt = 0; renderFresh();
+  liveBusy = true; liveNextAt = 0; liveBusySince = Date.now();
+  const gen = ++liveGen;
+  renderFresh();
   live.tick(res && DATA !== REPLAY ? openPools() : []).then(r => {
+    if (gen !== liveGen) return;
     const d = live.build();
     if (d && mode === "live") {
+      const wasReplay = DATA === REPLAY;
       DATA = d; setState("ready"); recompute();
-      if (first) { priceChart.reset(); eqChart.reset(); }
+      if (first || wasReplay) { priceChart.reset(); eqChart.reset(); }
       liveWarn(r.notes.length ? r.notes.slice(0, 2).join(" ") : "");
-    } else if (mode === "live") { setState("loading"); liveWarn("Esperando las primeras velas completas…"); }
+    } else if (mode === "live" && !liveSlowShown) { setState("loading"); liveWarn("Esperando las primeras velas completas…"); }
   }).catch(err => {
-    if (mode !== "live") return;
+    if (mode !== "live" || gen !== liveGen) return;
     const s = live.status();
     if (!s.lastOk) {
       setState("error");
@@ -1332,7 +1363,8 @@ function liveTick(first) {
     }
     renderStatus();
   }).finally(() => {
-    liveBusy = false;
+    if (gen !== liveGen) return;
+    liveBusy = false; liveBusySince = 0;
     if (mode === "live") {
       if (liveTimer) clearTimeout(liveTimer);
       const ms = 60000 - (Date.now() % 60000) + 4000;
@@ -1345,7 +1377,8 @@ function liveTick(first) {
 // iPhone y Brave pausan los temporizadores con la pantalla bloqueada o en otra pestaña.
 // Al volver, si la última lectura tiene más de 70 s, se lee de inmediato.
 function wake() {
-  if (mode !== "live" || liveBusy || document.visibilityState === "hidden") return;
+  if (mode !== "live" || document.visibilityState === "hidden") return;
+  if (liveBusy) { renderFresh(); return; }
   const st = live && live.status();
   if (st && st.lastOk && Date.now() - st.lastOk < 70000) { renderFresh(); return; }
   if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
