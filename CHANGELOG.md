@@ -10,7 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A short notice for browsers with JavaScript turned off.
 - MIT License in `LICENSE`.
 
+### Fixed
+- The replay controls were still visible in live mode, because a layout rule overrode the hidden state. Hidden elements now stay hidden.
+- The status line and the mode indicator switch to live mode as soon as it starts, not after the first reading.
+
 ### Changed
+- The mode indicator is shown only in live mode, where it signals that readings are running. In replay mode the mode buttons already show the state.
 - Interface refined following the design rules of [Hallmark](https://github.com/Nutlope/hallmark), read as a reference and not installed: one sans-serif family plus monospace only for pool addresses, a fixed type scale with 16 px body text, design tokens for color, spacing, radius and timing, one radius per nesting level, and clear section headings.
 - Calmer dark theme with near-black surfaces, thin borders and a faint glow at the top of the page. The light theme uses the same structure.
 - Every control has hover, focus, pressed, active and disabled styles. Motion is limited to transform and opacity and is turned off when the system asks for reduced motion.

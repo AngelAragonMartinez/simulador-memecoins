@@ -42,6 +42,7 @@
   --shadow: none; color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body {
   margin: 0; overflow-x: clip; color: var(--ink); font: var(--fs-base)/1.55 var(--sans);
@@ -96,6 +97,8 @@ button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
 .topctl { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 .pill { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-xs); padding: 5px var(--s-3); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
 .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); display: inline-block; }
+.pill:not(.live) { display: none; }
+.pill.live { color: var(--ink); }
 .pill.live i { background: var(--green); animation: pulse 1.6s infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .modes { display: inline-flex; padding: 3px; gap: 2px; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-2); }
@@ -117,6 +120,7 @@ button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
 .amtbox span { color: var(--muted); font-size: var(--fs-sm); }
 .amtbox input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: var(--fs-lg); font-weight: 600; padding: 0; outline: none; font-variant-numeric: tabular-nums; }
 .amtrow .btn.primary { min-height: 52px; }
+@media (max-width: 520px) { .amtrow .btn.primary { flex: 1 1 100%; } }
 .presets { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
 .preset { border-radius: 999px; font-variant-numeric: tabular-nums; }
 #amtMsg:empty { display: none; }
@@ -1034,6 +1038,7 @@ function setMode(m) {
     if (!live) live = Live.create({ fetch: (u, o) => window.fetch(u, o), now: () => Date.now() });
     setState("loading");
     liveWarn("Conectando con GeckoTerminal…");
+    renderStatus();
     liveTick(true);
   }
 }
@@ -1050,7 +1055,7 @@ function liveTick(first) {
       DATA = d; setState("ready"); recompute();
       if (first) { priceChart.reset(); eqChart.reset(); }
       liveWarn(r.notes.length ? r.notes.slice(0, 2).join(" ") : "");
-    } else if (mode === "live") liveWarn("Esperando las primeras velas completas…");
+    } else if (mode === "live") { setState("loading"); liveWarn("Esperando las primeras velas completas…"); }
   }).catch(err => {
     if (mode !== "live") return;
     const s = live.status();
