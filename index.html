@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RMaxAulXxKDnpXyxPd8GuEmxEGSlupnP1rzT3Ejy8kA='; style-src 'sha256-TORybD0+Kfj16RFVaosIKv+DbGSu3l1acfdB9p2vDlg='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DCC54wy2rRfQmliYt64R5ul0zuCvh0ldPxwj4w+ee3c='; style-src 'sha256-TORybD0+Kfj16RFVaosIKv+DbGSu3l1acfdB9p2vDlg='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de memecoins en Solana</title>
 <meta name="referrer" content="no-referrer">
@@ -1227,9 +1227,10 @@ var Live = (function () {
       var nowS = Math.floor(opts.now() / 1000);
       var lastComplete = Math.floor(nowS / 60) * 60 - 60;
       var notes = [];
+      var gotAny = false; // la hora de "última lectura" solo avanza si llegó algún dato real
       var needTrending = !watch.length || opts.now() - lastTrending >= TRENDING_EVERY_MS;
       var first = needTrending
-        ? get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) { lastTrending = opts.now(); return json; })
+        ? get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) { lastTrending = opts.now(); gotAny = true; return json; })
         : Promise.resolve(null);
       return first.then(function (json) {
         if (json === null) return;
@@ -1248,7 +1249,7 @@ var Live = (function () {
         if (!need.length || needTrending) return;
         var p = need[0];
         p.infoNextAt = t + INFO_RETRY_MS;
-        return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); })
+        return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); gotAny = true; })
           .catch(function (e) { notes.push("Sin datos de dueños de " + p.sym + ": " + why(e) + "."); });
       }).then(function () {
         var want = [];
@@ -1262,7 +1263,7 @@ var Live = (function () {
           return pr.then(function () {
             if (opts.now() < backoffUntil) return;
             return get("/networks/solana/pools/" + a + "/ohlcv/minute?aggregate=1&limit=60&currency=usd")
-              .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); })
+              .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); gotAny = true; })
               .catch(function (e) {
                 // "limite" es el tope propio de la página: no es un error, se lee en el siguiente minuto.
                 if (e && e.message === "limite") return;
@@ -1272,7 +1273,7 @@ var Live = (function () {
         }, Promise.resolve());
       }).then(function () {
         if (startTs === null) startTs = lastComplete;
-        lastTickOk = opts.now();
+        if (gotAny) lastTickOk = opts.now();
         rotate++;
         return { ok: true, notes: notes };
       });
@@ -1710,10 +1711,12 @@ const priceChart = Chart($("priceCanvas"), $("priceTip"), {
   }
 });
 function renderScaleNote() {
-  const T = toks[selTok], tag = $("scaleTag"), note = $("scaleNote");
+  const T = toks[selTok], tag = $("scaleTag"), note = $("scaleNote"), ttl = $("pxTitle");
+  ttl.textContent = "Precio por minuto";
   if (prefs.e !== "cap" || !T) { tag.textContent = "Precio en USD"; note.textContent = ""; return; }
   const ci = capInfo(T);
   if (!ci) { tag.textContent = "Precio en USD"; note.textContent = "No hay market cap ni FDV de " + T.meta.sym + ", así que se muestra el precio."; return; }
+  ttl.textContent = "Valor por minuto";
   tag.textContent = ci.name + " en USD";
   note.textContent = ci.name === "Market cap"
     ? "Market cap de GeckoTerminal, escalado con el precio de cada minuto."

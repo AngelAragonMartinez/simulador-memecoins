@@ -165,9 +165,10 @@ var Live = (function () {
       var nowS = Math.floor(opts.now() / 1000);
       var lastComplete = Math.floor(nowS / 60) * 60 - 60;
       var notes = [];
+      var gotAny = false; // la hora de "última lectura" solo avanza si llegó algún dato real
       var needTrending = !watch.length || opts.now() - lastTrending >= TRENDING_EVERY_MS;
       var first = needTrending
-        ? get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) { lastTrending = opts.now(); return json; })
+        ? get("/networks/solana/trending_pools?include=base_token&page=1").then(function (json) { lastTrending = opts.now(); gotAny = true; return json; })
         : Promise.resolve(null);
       return first.then(function (json) {
         if (json === null) return;
@@ -186,7 +187,7 @@ var Live = (function () {
         if (!need.length || needTrending) return;
         var p = need[0];
         p.infoNextAt = t + INFO_RETRY_MS;
-        return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); })
+        return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); gotAny = true; })
           .catch(function (e) { notes.push("Sin datos de dueños de " + p.sym + ": " + why(e) + "."); });
       }).then(function () {
         var want = [];
@@ -200,7 +201,7 @@ var Live = (function () {
           return pr.then(function () {
             if (opts.now() < backoffUntil) return;
             return get("/networks/solana/pools/" + a + "/ohlcv/minute?aggregate=1&limit=60&currency=usd")
-              .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); })
+              .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); gotAny = true; })
               .catch(function (e) {
                 // "limite" es el tope propio de la página: no es un error, se lee en el siguiente minuto.
                 if (e && e.message === "limite") return;
@@ -210,7 +211,7 @@ var Live = (function () {
         }, Promise.resolve());
       }).then(function () {
         if (startTs === null) startTs = lastComplete;
-        lastTickOk = opts.now();
+        if (gotAny) lastTickOk = opts.now();
         rotate++;
         return { ok: true, notes: notes };
       });

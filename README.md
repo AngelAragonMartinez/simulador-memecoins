@@ -8,12 +8,12 @@ A browser-based simulator that measures what a rule-based memecoin trading bot w
 
 <table>
   <tr>
-    <td><img src="docs/captura-panel.png" alt="Dashboard in the light theme, showing the amount field, the balance and the profit and loss breakdown" width="320"></td>
-    <td><img src="docs/captura-grafica.png" alt="Dark theme: the six agents and the one-minute candlestick chart with the bot's buys and sells" width="320"></td>
+    <td><img src="docs/captura-panel.png" alt="Dark dashboard with the headline, the amount field, the balance and the counters, and the agents' log on the right" width="320"></td>
+    <td><img src="docs/captura-grafica.png" alt="Light theme on a narrow screen: the price chart drawn as Heikin-Ashi candles in blue and orange, scaled by FDV" width="320"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Amount, balance, counters and the six agents</sub></td>
-    <td align="center"><sub>One-minute candles with every buy and sell</sub></td>
+    <td align="center"><sub>Amount, balance, counters and the log</sub></td>
+    <td align="center"><sub>Chart styles, colors and the FDV view</sub></td>
   </tr>
 </table>
 
@@ -42,7 +42,9 @@ Fifteen variants were evaluated on two separate data windows, including several 
 - **Trade-frequency controls.** Maximum number of buys, no re-entry after a stop-loss, and entry only when the recent move exceeds the round-trip cost.
 - **Exit confirmation.** Stop-loss evaluated on candle close, consecutive closes below the stop or a minimum holding time, with an immediate exit on a sharp drop.
 - **Profit and loss breakdown.** The result is split into the cost of entering and leaving through the exchange and the result of the trades themselves, including open positions valued at their current exit price.
-- **Accessible interface.** Mobile-first layout, light and dark themes, touch-enabled charts (drag, pinch and tap for details).
+- **Chart views.** The price chart can be drawn as candles, a line, an area, OHLC bars or Heikin-Ashi candles, with three color sets (green and red, blue and orange for color-blind readers, and monochrome). It can also be scaled by market cap: see [Market cap and FDV](#market-cap-and-fdv).
+- **Saved view.** The chosen chart style, colors, scale and theme are kept in the part of the address after `#`. That part is never sent to any server, and the page uses no cookies or local storage. Copying the address keeps the same view.
+- **Accessible interface.** Mobile-first layout, dark theme by default with an optional light theme, touch-enabled charts (drag, pinch and tap for details).
 
 ## Usage
 
@@ -63,7 +65,24 @@ To stay below that limit, the page:
 - prioritizes pools with open positions when requesting candles;
 - backs off exponentially after a rate-limit response (1, 2, 4 and up to 5 minutes) and keeps the data already loaded on screen.
 
+When a minute already has requests, a new request waits for its turn (up to 45 seconds) instead of being skipped. Each followed pool therefore gets a new candle every minute whenever the API allows it. Earlier versions skipped those requests, so a pool could go two or three minutes without updating.
+
+The status line shows the time of the last reading that brought real data, how long ago it was, and when the next one is due, or how long a rate-limit pause lasts. It turns amber when the last reading is more than two and a half minutes old.
+
+Phones pause timers while the screen is locked or the tab is in the background (iOS Safari and Brave behave this way). When the page becomes visible again and the last reading is more than 70 seconds old, it reads immediately.
+
+The limit is shared per IP address. On networks where many people share one public address, such as some mobile carriers, offices or cloud browsers, the page may receive rate-limit responses even though it stays under four requests per minute. It then pauses and keeps the data already on screen.
+
 Because the Filter agent needs holder data for each token before approving it, the agents may take a few minutes to start trading after live mode is enabled.
+
+## Market cap and FDV
+
+GeckoTerminal reports two values per token ([API reference](https://docs.coingecko.com/v3.0.1/reference/pool-address), retrieved 13 December 2026):
+
+- **Market cap** (`market_cap_usd`): only for tokens verified by CoinGecko. For unverified tokens the API returns `null`.
+- **FDV** (`fdv_usd`, fully diluted valuation): the value if every token in the supply were circulating.
+
+The *Market cap* view uses the market cap when GeckoTerminal provides it and FDV otherwise, and the chart label says which one is shown. Most new memecoins are unverified, so FDV is the usual case. The value is scaled with each minute's price. The replay data stores only FDV.
 
 ## Privacy
 
@@ -74,6 +93,8 @@ Every request is made by the browser of the person who opens the page, from that
 | GitHub (hosts the page) | The visitor's IP address and browser, as with any website | Any activity inside the page |
 | GeckoTerminal (market data) | The visitor's IP address and the origin of the request | Cookies, names or accounts |
 | This repository | Nothing. There are no analytics, counters or trackers | |
+
+The chart and theme preferences are stored only in the address fragment (after `#`), which browsers do not send to servers. There are no cookies and no local storage.
 
 The page performs **read-only** requests (GET) to `api.geckoterminal.com`. The browser's Content Security Policy blocks every other connection, even if unauthorized code were injected.
 
@@ -99,6 +120,7 @@ The design is **aligned with** the OWASP Top 10 and OWASP ASVS, and with ISO/IEC
 | Priority fee | 0.0001 SOL | Varies with network conditions | Assumed |
 | Token account deposit | 0.00203928 SOL | Recovered when the account is closed | Assumed |
 | Additional slippage | 0.5% per side | In addition to liquidity-based price impact | Assumed |
+| Market cap and FDV | `market_cap_usd`, `fdv_usd` | [CoinGecko API reference](https://docs.coingecko.com/v3.0.1/reference/pool-address), 13 Dec 2026 | Verified |
 | Public API rate limit | About 5 calls per minute per IP | [CoinGecko](https://docs.coingecko.com/docs/keyless-public-api), 13 Dec 2026 | Verified |
 
 ## Limitations

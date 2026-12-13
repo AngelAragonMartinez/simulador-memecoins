@@ -2,6 +2,26 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.0] - 2026-12-13
+
+### Fixed
+- Live mode now updates every followed pool once a minute. Before, a request that did not fit in the current minute was skipped, so each pool refreshed only every two or three minutes. Requests now wait for their turn, up to 45 seconds, and still stay under four per minute.
+- The time of the last reading advances only when real data arrived, not when every request of that minute was rate-limited.
+- On phones, timers stop while the screen is locked. When the page becomes visible again, or the connection comes back, it reads at once if the last reading is more than 70 seconds old.
+- The amount field no longer overflows its card on narrow screens such as an iPhone.
+
+### Added
+- The status line shows the last reading, how long ago it was and when the next one is due, or how long a rate-limit pause lasts. It turns amber after two and a half minutes without data.
+- Chart styles: candles, line, area, OHLC bars and Heikin-Ashi. Color sets: green and red, blue and orange, and monochrome.
+- Market cap view. It uses GeckoTerminal's market cap when the token is verified and FDV otherwise, and labels which one is shown.
+- Chart style, colors, scale and theme are kept in the address after `#`, with no cookies or local storage.
+- Window buttons (1 h, 2 h, 4 h, all) that apply to both charts, and a button to jump to the latest minute.
+
+### Changed
+- New layout with a dark theme by default and an optional light theme: a near-black background, a large two-tone headline, thin borders, small uppercase labels, a compact sticky navigation bar and the agents' log in a side column on wide screens. It uses only system fonts and keeps the same Content Security Policy.
+- The capital curve shows the starting amount as a dashed line and marks each sale.
+- Screenshots in `docs/` updated.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

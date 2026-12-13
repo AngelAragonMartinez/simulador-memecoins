@@ -944,10 +944,12 @@ const priceChart = Chart($("priceCanvas"), $("priceTip"), {
   }
 });
 function renderScaleNote() {
-  const T = toks[selTok], tag = $("scaleTag"), note = $("scaleNote");
+  const T = toks[selTok], tag = $("scaleTag"), note = $("scaleNote"), ttl = $("pxTitle");
+  ttl.textContent = "Precio por minuto";
   if (prefs.e !== "cap" || !T) { tag.textContent = "Precio en USD"; note.textContent = ""; return; }
   const ci = capInfo(T);
   if (!ci) { tag.textContent = "Precio en USD"; note.textContent = "No hay market cap ni FDV de " + T.meta.sym + ", así que se muestra el precio."; return; }
+  ttl.textContent = "Valor por minuto";
   tag.textContent = ci.name + " en USD";
   note.textContent = ci.name === "Market cap"
     ? "Market cap de GeckoTerminal, escalado con el precio de cada minuto."
