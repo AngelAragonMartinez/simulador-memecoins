@@ -14,6 +14,7 @@ var Live = (function () {
   var BACKOFF_MAX_MS = 300000;
   var WATCH = 3;
   var FETCH_TIMEOUT_MS = 20000;
+  var MAX_WAIT_MS = 45000;      // lo más que una lectura espera su turno
 
   function addrOf(id) {
     if (typeof id !== "string") return null;
@@ -46,10 +47,15 @@ var Live = (function () {
       var t = opts.now();
       calls = calls.filter(function (x) { return t - x < 60000; });
       if (t < backoffUntil) return Promise.reject(new Error("espera"));
-      if (calls.length >= MAX_CALLS_PER_MIN) return Promise.reject(new Error("limite"));
-      calls.push(t);
-      var wait = Math.max(0, lastCall + MIN_GAP_MS - t);
-      lastCall = t + wait;
+      // Turno de la lectura: 12 s después de la anterior y sin pasar de 4 en cualquier ventana
+      // de 60 s. Antes, si el minuto ya tenía lecturas, la página se rendía y el pool se quedaba
+      // sin velas nuevas; ahora espera su turno, hasta 45 s como máximo.
+      var at = Math.max(t, lastCall + MIN_GAP_MS);
+      if (calls.length >= MAX_CALLS_PER_MIN) at = Math.max(at, calls[calls.length - MAX_CALLS_PER_MIN] + 60000);
+      if (at - t > MAX_WAIT_MS) return Promise.reject(new Error("limite"));
+      calls.push(at);
+      var wait = at - t;
+      lastCall = at;
       var timer = null;
       function done() { if (timer) { clearTimeout(timer); timer = null; } }
       return sleep(wait).then(function () {
@@ -111,7 +117,7 @@ var Live = (function () {
           sym: cleanText(tok.symbol || a.name || "?", 16) || "?",
           name: cleanText(tok.name || "", 32),
           priceUsd: fin(a.base_token_price_usd), reserveUsd: fin(a.reserve_in_usd),
-          fdvUsd: fin(a.fdv_usd), h1: fin(vol.h1)
+          fdvUsd: fin(a.fdv_usd), mcapUsd: fin(a.market_cap_usd), h1: fin(vol.h1)
         };
         if (rec.priceUsd > 0 && rec.reserveUsd > 0 && rec.fdvUsd > 0 && rec.h1 !== null) out.push(rec);
       });
@@ -125,6 +131,7 @@ var Live = (function () {
           top10: null, mintRevoked: null, freezeRevoked: null, infoNextAt: 0, candles: {} };
       }
       p.priceUsd = rec.priceUsd; p.reserveUsd = rec.reserveUsd; p.fdvUsd = rec.fdvUsd; p.h1 = rec.h1;
+      p.mcapUsd = rec.mcapUsd > 0 ? rec.mcapUsd : null;
       return p;
     }
 
@@ -174,7 +181,9 @@ var Live = (function () {
         var t = opts.now();
         var need = watch.map(function (a) { return pools[a]; })
           .filter(function (p) { return p.mintRevoked === null && t >= p.infoNextAt; });
-        if (!need.length || countRecent() >= MAX_CALLS_PER_MIN - 1) return;
+        // En el minuto que se pide la tendencia no se piden dueños: así las velas de los
+        // 3 pools caben en el mismo minuto.
+        if (!need.length || needTrending) return;
         var p = need[0];
         p.infoNextAt = t + INFO_RETRY_MS;
         return get("/networks/solana/tokens/" + p.mint + "/info").then(function (j) { mergeInfo(p, j); })
@@ -186,8 +195,6 @@ var Live = (function () {
         // primero los que no tienen velas recientes
         rest.sort(function (a, b) { return lastTs(pools[a]) - lastTs(pools[b]); });
         rest.forEach(function (a) { want.push(a); });
-        var room = MAX_CALLS_PER_MIN - countRecent();
-        want = want.slice(0, Math.max(0, room));
         var failed = 0;
         return want.reduce(function (pr, a) {
           return pr.then(function () {
@@ -237,7 +244,7 @@ var Live = (function () {
           .sort(function (a, b) { return a[0] - b[0]; });
         return {
           sym: sym, name: p.name, pool: p.pool, mint: p.mint, reserveUsd: p.reserveUsd, fdvUsd: p.fdvUsd,
-          top10: p.top10, mintRevoked: p.mintRevoked, freezeRevoked: p.freezeRevoked, lpCanonical: true,
+          mcapUsd: p.mcapUsd, priceUsd: p.priceUsd, top10: p.top10, mintRevoked: p.mintRevoked, freezeRevoked: p.freezeRevoked, lpCanonical: true,
           watching: watch.indexOf(p.pool) >= 0, candles: candles
         };
       });

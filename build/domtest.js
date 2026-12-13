@@ -2,7 +2,7 @@ const fs = require('fs');
 const html = fs.readFileSync(process.argv[2], 'utf8');
 const code = html.match(/<script>\n([\s\S]*?)<\/script>\s*<\/body>/)[1];
 const noop = () => {};
-const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? () => ({ width: 30 }) : (k in t ? t[k] : noop), set: (t,k,v) => (t[k]=v, true) });
+const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? () => ({ width: 30 }) : k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : k === 'canvas' ? { height: 600 } : (k in t ? t[k] : noop), set: (t,k,v) => (t[k]=v, true) });
 const all = [];
 function El(tag) {
   const e = { tagName: tag, children: [], style: { setProperty: noop }, attrs: {}, listeners: {}, _text: '', dataset: {}, offsetWidth: 150,
@@ -18,11 +18,12 @@ const ids = {};
 for (const mm of html.matchAll(/id="([^"]+)"/g)) ids[mm[1]] = El('x');
 ids.cursor.value = '0';
 const winBtns = [El('b'), El('b'), El('b')]; winBtns[0].dataset.win='60'; winBtns[1].dataset.win='120'; winBtns[2].dataset.win='0';
-global.document = { getElementById: id => ids[id] || null, createElement: El, createElementNS: (ns, t) => El(t), documentElement: { dataset: {} },
+global.document = { getElementById: id => ids[id] || null, createElement: El, createElementNS: (ns, t) => El(t), documentElement: { dataset: {} }, visibilityState: 'visible', addEventListener: noop,
   createTextNode: t => ({ t }), createDocumentFragment: () => El('frag'), querySelectorAll: q => q === '.preset' ? ids.presets.children : winBtns };
 global.getComputedStyle = () => ({ getPropertyValue: () => '#000' });
 let liveFetch = null;
-global.window = { scrollTo: () => {}, matchMedia: () => ({ matches: false, addEventListener: () => {} }), devicePixelRatio: 2, fetch: (...a) => liveFetch(...a) };
+global.location = { hash: '#v=ha&c=ao&e=cap&t=light&x=<script>' }; const hist = []; global.history = { replaceState: (a, b, h) => hist.push(h) };
+global.window = { addEventListener: noop, scrollTo: () => {}, matchMedia: () => ({ matches: false, addEventListener: () => {} }), devicePixelRatio: 2, fetch: (...a) => liveFetch(...a) };
 global.ResizeObserver = class { observe() {} };
 const intervals = []; global.setInterval = (f) => { intervals.push(f); return intervals.length; }; global.clearInterval = noop;
 const timeouts = []; global.setTimeout = (f, ms) => { timeouts.push(f); return 1; }; global.clearTimeout = noop;
@@ -86,3 +87,13 @@ setImmediate(() => setImmediate(() => {
   ids.themeBtn.listeners.click[0](); console.log('  tema', txt('themeBtn'), document.documentElement.dataset.theme);
   ids.themeBtn.listeners.click[0](); ids.themeBtn.listeners.click[0](); console.log('  tema', txt('themeBtn'), document.documentElement.dataset.theme);
 }));
+// preferencias en la dirección: solo valores permitidos, nada más
+setImmediate(() => setImmediate(() => setImmediate(() => {
+  const de = document.documentElement.dataset;
+  console.log('prefs: tema', de.theme, 'colores', de.pal, 'estilo', ids.styleSel.value, 'escala', ids.scaleSel.value, '| etiqueta', txt('scaleTag'));
+  ids.styleSel.listeners.change[0]({ target: { value: 'linea' } });
+  ids.styleSel.listeners.change[0]({ target: { value: '<img onerror=x>' } });
+  ids.themeBtn.listeners.click[0]();
+  console.log('guardado en #:', hist[hist.length - 1], '| tema', de.theme);
+  if (hist.some(h => /[<>]/.test(h))) { console.log('FALLA: valor no permitido en la dirección'); process.exit(1); }
+})));

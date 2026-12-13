@@ -36,7 +36,7 @@ const L = Live.create({ fetch, now: () => now, sleep });
   await L3.tick([]).catch(e => console.log('429 ->', e.message, L3.status().backoffUntil > now));
   // 429 sin CORS: el navegador solo dice "Failed to fetch"
   let n5=0; const L5 = Live.create({ fetch: (u) => { n5++; if (u.includes('/info')) return Promise.reject(new TypeError('Failed to fetch')); return fetch(u); }, now: () => now, sleep });
-  const r5 = await L5.tick([]); console.log('bloqueo info ->', r5.notes.join('|'), 'pausa', L5.status().backoffUntil > now, 'lecturas', n5);
+  await L5.tick([]); now += 60000; const r5 = await L5.tick([]); console.log('bloqueo info ->', r5.notes.join('|'), 'pausa', L5.status().backoffUntil > now, 'lecturas', n5);
   const n5a = n5; const r5b = await L5.tick([]).catch(e => ({ notes: [e.message] }));
   console.log('durante la pausa ->', r5b.notes.join('|'), 'lecturas nuevas', n5 - n5a);
   now += 200000; await L5.tick([]); console.log('tras la pausa reintenta info', n5);
@@ -46,6 +46,9 @@ const L = Live.create({ fetch, now: () => now, sleep });
   for (let m = 0; m < 12; m++) { const t0 = Math.ceil(now / 60000) * 60000 + 4000; now = t0; await L6.tick([]); }
   let worst = 0; stamps.forEach((t, i) => { worst = Math.max(worst, stamps.filter(x => x >= t && x < t + 60000).length); });
   const tr = urls.filter(u => u.includes('trending')).length;
+  const ohl = urls.filter(u => u.includes('/ohlcv/')).length;
+  console.log('velas por minuto y pool:', ohl / 12 / 2, '(1 = cada pool se actualiza cada minuto)');
+  if (ohl / 12 / 2 < 1 || worst > 4) process.exit(1);
   console.log('ritmo: max en 60 s', worst, 'tendencia', tr, 'de 12 min, lecturas', stamps.length, 'pausa min', Math.min(...stamps.slice(1).map((t, i) => t - stamps[i])));
   // Pausa creciente ante 429 seguidos
   const L7 = Live.create({ fetch: () => resp({}, 429), now: () => now, sleep }); const waits = [];

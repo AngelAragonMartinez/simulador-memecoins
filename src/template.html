@@ -7,375 +7,461 @@
 <meta name="claude:search" content="Simulador de 6 agentes que simula en pesos mexicanos el trading de memecoins de Solana con velas reales de GeckoTerminal, stop, trailing, reglas para asegurar ganancias y todas las comisiones de Bitso, Phantom, PumpSwap y la red Solana">
 <meta name="referrer" content="no-referrer">
 <style>
+/* Tema oscuro por defecto: casi negro, bordes finos y poco color */
 :root {
-  /* Tema claro */
-  --bg: #f6f7f8; --panel: #ffffff; --panel2: #f0f1f3; --hover: #e9ebee; --line: #e3e5e8; --line2: #d3d6db;
-  --ink: #1c1d1f; --muted: #62666d; --dim: #c2c6cc;
-  --accent: #23685a; --accent-hover: #1c574b; --accent-ink: #ffffff; --soft: #e3efeb;
-  --green: #22764a; --red: #b83a33; --amber: #9a6410; --cyan: #24698a; --violet: #6a55b8; --slate: #686d75;
-  --glow: rgba(35, 104, 90, .06);
-  --shadow: 0 1px 2px rgba(20, 22, 26, .05);
-  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bg: #08090a; --panel: #0f1011; --panel2: #151619; --hover: #1b1c1f; --line: #1d1f22; --line2: #2a2c31;
+  --ink: #f4f5f6; --ink2: #c9ccd1; --muted: #8a8f98; --dim: #3f434a;
+  --accent: #e8e9eb; --accent-hover: #ffffff; --accent-ink: #08090a; --soft: #1c1e24; --focus: #8d94ee;
+  --green: #4cb782; --red: #eb5f5f; --amber: #d9a23f; --cyan: #57b3cf; --violet: #9a8cf0; --slate: #9aa0a8;
+  --blue: #5b9cf5; --orange: #ef8a3c; --badge: #7f86e6;
+  --glow: rgba(255, 255, 255, .045); --edge: rgba(255, 255, 255, .06);
+  --shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 8px 24px rgba(0, 0, 0, .25);
+  --sans: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --fs-xs: 13px; --fs-sm: 14px; --fs-base: 16px; --fs-md: 18px; --fs-lg: 21px; --fs-xl: 24px; --fs-2xl: 28px;
+  --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-base: 15px; --fs-md: 17px; --fs-lg: 20px; --fs-xl: 26px; --fs-2xl: 34px;
   --r-1: 12px; --r-2: 8px; --r-3: 6px;
-  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-12: 48px;
   --dur-micro: 120ms; --dur-short: 200ms;
+  --up: var(--green); --down: var(--red);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f7f8f8; --panel: #ffffff; --panel2: #f2f3f4; --hover: #ebedee; --line: #e6e8ea; --line2: #d7dade;
+  --ink: #0f1011; --ink2: #3a3d42; --muted: #6b7079; --dim: #bfc3c9;
+  --accent: #18191b; --accent-hover: #000000; --accent-ink: #ffffff; --soft: #eceef6; --focus: #5a62d6;
+  --green: #217a4e; --red: #c23a3a; --amber: #8f600c; --cyan: #1d6b88; --violet: #5f4fc0; --slate: #5d636b;
+  --blue: #2c64c2; --orange: #b2540e; --badge: #5a62d6;
+  --glow: rgba(0, 0, 0, .02); --edge: rgba(255, 255, 255, .9);
+  --shadow: 0 1px 2px rgba(15, 16, 17, .05);
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0d0e10; --panel: #141518; --panel2: #1b1d20; --hover: #23252a; --line: #24262b; --line2: #32353b;
-    --ink: #e9eaec; --muted: #969aa2; --dim: #4b4f56;
-    --accent: #7cc5af; --accent-hover: #93d2bf; --accent-ink: #0b1a16; --soft: #1a2a26;
-    --green: #5fc38b; --red: #ec7d74; --amber: #ddaa58; --cyan: #74b8d6; --violet: #aa98ea; --slate: #a3a8b0;
-    --glow: rgba(124, 197, 175, .07);
-    --shadow: none; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0d0e10; --panel: #141518; --panel2: #1b1d20; --hover: #23252a; --line: #24262b; --line2: #32353b;
-  --ink: #e9eaec; --muted: #969aa2; --dim: #4b4f56;
-  --accent: #7cc5af; --accent-hover: #93d2bf; --accent-ink: #0b1a16; --soft: #1a2a26;
-  --green: #5fc38b; --red: #ec7d74; --amber: #ddaa58; --cyan: #74b8d6; --violet: #aa98ea; --slate: #a3a8b0;
-  --glow: rgba(124, 197, 175, .07);
-  --shadow: none; color-scheme: dark;
-}
+/* Colores de subida y bajada que elige la persona */
+:root[data-pal="ao"] { --up: var(--blue); --down: var(--orange); }
+:root[data-pal="mono"] { --up: var(--ink); --down: var(--muted); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
-body {
-  margin: 0; overflow-x: clip; color: var(--ink); font: var(--fs-base)/1.55 var(--sans);
-  background: radial-gradient(900px 360px at 50% -160px, var(--glow), transparent 70%) no-repeat, var(--bg);
-  -webkit-font-smoothing: antialiased;
-}
-.wrap { max-width: 1120px; margin: 0 auto; padding: var(--s-4) var(--s-4) 64px; padding-left: max(var(--s-4), env(safe-area-inset-left)); padding-right: max(var(--s-4), env(safe-area-inset-right)); }
-.up { color: var(--green); } .down { color: var(--red); } .muted { color: var(--muted); }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; scroll-padding-top: 72px; }
+body { margin: 0; overflow-x: clip; color: var(--ink); background: var(--bg); font: var(--fs-base)/1.55 var(--sans); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; }
+.up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; }
-h1, h2, h3 { font-family: var(--sans); font-weight: 600; color: var(--ink); margin: 0; letter-spacing: -0.011em; overflow-wrap: anywhere; }
-h1 { font-size: var(--fs-lg); line-height: 1.25; }
-h2 { font-size: var(--fs-base); line-height: 1.35; }
-h3 { font-size: var(--fs-sm); line-height: 1.4; margin: var(--s-6) 0 var(--s-2); }
+h1, h2, h3 { font-weight: 600; color: var(--ink); margin: 0; overflow-wrap: anywhere; letter-spacing: -0.02em; }
+h2 { font-size: var(--fs-md); line-height: 1.3; }
+h3 { font-size: var(--fs-sm); line-height: 1.4; margin: var(--s-5) 0 var(--s-2); letter-spacing: -0.01em; }
 h3:first-child { margin-top: 0; }
-.amount h2 { font-size: var(--fs-md); }
 p { margin: var(--s-3) 0; }
-a { color: var(--accent); text-underline-offset: 3px; }
-a:hover { color: var(--accent-hover); }
+a { color: var(--ink); text-decoration-color: var(--dim); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--ink); }
 ol, ul { padding-left: var(--s-5); margin: var(--s-2) 0; }
 li { margin-bottom: var(--s-2); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 var(--s-4); padding-left: max(var(--s-4), env(safe-area-inset-left)); padding-right: max(var(--s-4), env(safe-area-inset-right)); }
 
-/* Superficies: un radio por nivel (tarjeta 12, control 8, interior 6) */
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-1); padding: var(--s-5); box-shadow: var(--shadow); min-width: 0; }
-.label { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+/* Etiqueta chica en mayúsculas, monoespaciada */
+.lbl { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+.lbl b { color: var(--ink2); font-weight: 500; }
 .sub { font-size: var(--fs-sm); color: var(--muted); margin-top: var(--s-1); }
 .hint { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--s-2); }
 
-/* Controles: estados normal, hover, foco, activo, presionado, deshabilitado, error y cargando */
-button, input, select { font: inherit; color: inherit; }
+/* Controles: normal, hover, foco, presionado, deshabilitado y error */
+button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
-.btn, .ghost, .tab, .chip, .zb, .preset {
-  min-height: 40px; padding: 0 var(--s-4); border: 1px solid var(--line2); background: var(--panel); color: var(--ink);
-  border-radius: var(--r-2); cursor: pointer; font-size: var(--fs-sm); font-weight: 500;
-  transition: transform var(--dur-micro) ease-out;
+.btn, .ghost, .tab, .chip, .zb, .preset, .seg button, .sel, .nav button {
+  min-height: 32px; padding: 0 var(--s-3); border: 1px solid var(--line2); background: var(--panel2); color: var(--ink);
+  border-radius: 999px; cursor: pointer; font-size: var(--fs-sm); font-weight: 500;
+  transition: background var(--dur-micro) ease-out, border-color var(--dur-micro) ease-out, transform var(--dur-micro) ease-out;
 }
-.btn:hover:not(:disabled), .ghost:hover:not(:disabled), .tab:hover:not(:disabled), .chip:hover:not(:disabled), .zb:hover:not(:disabled), .preset:hover:not(:disabled) { background: var(--hover); }
-.btn:active:not(:disabled), .ghost:active:not(:disabled), .tab:active:not(:disabled), .chip:active:not(:disabled), .zb:active:not(:disabled), .preset:active:not(:disabled), .modes button:active { transform: scale(.98); }
-.tab[aria-pressed="true"], .chip[aria-pressed="true"], .preset[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); color: var(--ink); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 0 var(--s-5); }
+.btn:hover:not(:disabled), .tab:hover:not(:disabled), .chip:hover:not(:disabled), .zb:hover:not(:disabled), .preset:hover:not(:disabled), .sel:hover { background: var(--hover); border-color: var(--dim); }
+.btn:active:not(:disabled), .ghost:active:not(:disabled), .tab:active:not(:disabled), .chip:active:not(:disabled), .zb:active:not(:disabled), .preset:active:not(:disabled), .seg button:active, .nav button:active { transform: scale(.97); }
+.tab[aria-pressed="true"], .preset[aria-pressed="true"] { background: var(--hover); border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-.zb { min-width: 40px; padding: 0; font-size: var(--fs-md); line-height: 1; }
-.ghost { color: var(--muted); }
-@media (pointer: coarse) { .btn, .ghost, .tab, .chip, .zb, .preset, .modes button { min-height: 44px; } .zb { min-width: 44px; } }
+.zb { min-width: 32px; padding: 0; font-size: var(--fs-md); line-height: 1; }
+.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.ghost:hover { color: var(--ink); }
+.sel { appearance: none; -webkit-appearance: none; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: right 14px top 50%, right 10px top 50%; background-size: 4px 4px; background-repeat: no-repeat; max-width: 100%; min-width: 0; }
+@media (pointer: coarse) { .btn, .tab, .chip, .zb, .preset, .seg button, .sel { min-height: 44px; } .zb { min-width: 44px; } }
 
-/* Encabezado */
-.top { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); align-items: center; justify-content: space-between; padding: var(--s-2) 0 var(--s-1); }
-.brand { min-width: 0; }
-.brand .tagline { color: var(--muted); font-size: var(--fs-sm); margin-top: 2px; }
-.topctl { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
-.pill { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-xs); padding: 5px var(--s-3); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
-.pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); display: inline-block; }
-.pill:not(.live) { display: none; }
-.pill.live { color: var(--ink); }
+/* Barra de navegación fija y translúcida */
+.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 60px; }
+.brand { display: flex; align-items: center; gap: var(--s-2); min-width: 0; font-weight: 600; font-size: var(--fs-base); letter-spacing: -0.015em; white-space: nowrap; }
+.mark { width: 18px; height: 18px; border-radius: 5px; background: linear-gradient(135deg, var(--ink) 0 48%, transparent 48% 52%, var(--muted) 52%); flex: none; }
+.nav { display: flex; align-items: center; gap: var(--s-1); }
+.nav button { background: transparent; border-color: transparent; color: var(--muted); font-weight: 400; padding: 0 var(--s-2); }
+.nav button:hover { color: var(--ink); }
+.nav .sep { width: 1px; height: 18px; background: var(--line2); margin: 0 var(--s-2); }
+@media (max-width: 860px) { .nav .lnk, .nav .sep { display: none; } }
+.seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--panel); border: 1px solid var(--line2); border-radius: 999px; }
+.seg button { border: 0; background: transparent; color: var(--muted); min-height: 28px; padding: 0 var(--s-3); }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--hover); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line2); }
+@media (pointer: coarse) { .seg button { min-height: 38px; } }
+.themebtn { width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; }
+.themebtn i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+@media (pointer: coarse) { .themebtn { width: 44px; height: 44px; } }
+
+/* Portada: titular grande en dos tonos */
+.hero { padding: var(--s-12) 0 var(--s-6); }
+.hero h1 { font-size: clamp(32px, 6.4vw, 56px); line-height: 1.06; letter-spacing: -0.035em; font-weight: 600; max-width: 15ch; }
+.hero h1 span { display: block; color: var(--muted); }
+.hero .lead { color: var(--ink2); font-size: var(--fs-md); line-height: 1.5; max-width: 56ch; margin: var(--s-5) 0 0; letter-spacing: -0.01em; }
+.status { margin-top: var(--s-6); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.pill { display: inline-flex; align-items: center; gap: var(--s-2); font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .07em; text-transform: uppercase; padding: 4px 10px; border: 1px solid var(--line2); border-radius: 999px; color: var(--ink2); white-space: nowrap; background: var(--panel); }
+.pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--badge); display: inline-block; }
 .pill.live i { background: var(--green); animation: pulse 1.6s infinite; }
+.pill.old i { background: var(--amber); animation: none; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-.modes { display: inline-flex; padding: 3px; gap: 2px; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-2); }
-.modes button { min-height: 34px; padding: 0 var(--s-3); background: transparent; color: var(--muted); border: 0; border-radius: var(--r-3); cursor: pointer; font-size: var(--fs-sm); font-weight: 500; transition: transform var(--dur-micro) ease-out; }
-.modes button:hover { color: var(--ink); }
-.modes button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line2); }
-.statusline { color: var(--muted); font-size: var(--fs-sm); padding: var(--s-3) 0 0; }
-.statusline b { color: var(--ink); font-weight: 600; }
-.warn { border: 1px solid var(--line); border-left: 3px solid var(--amber); background: var(--panel); border-radius: var(--r-2); padding: var(--s-3) var(--s-4); margin-top: var(--s-3); font-size: var(--fs-sm); }
-.noscript { margin-top: var(--s-4); }
+.statusline { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); min-width: 0; overflow-wrap: anywhere; line-height: 1.7; }
+.statusline b { color: var(--ink); font-weight: 500; }
+.statusline .old { color: var(--amber); }
+.warn { border: 1px solid var(--line2); border-left: 2px solid var(--amber); background: var(--panel); border-radius: var(--r-2); padding: var(--s-2) var(--s-3); margin-top: var(--s-4); font-size: var(--fs-sm); color: var(--ink2); max-width: 80ch; }
+.noscript { margin-top: var(--s-3); }
 
-/* Monto */
-.amount { margin-top: var(--s-5); }
-.amtrow { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); align-items: stretch; }
-.amtbox { flex: 1 1 220px; display: flex; align-items: center; gap: var(--s-2); min-height: 52px; padding: 0 var(--s-4); border: 1px solid var(--line2); border-radius: var(--r-2); background: var(--bg); }
+/* Monto: nunca se sale de la pantalla */
+.amount { margin-top: var(--s-6); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); max-width: 640px; }
+.amtbox { flex: 1 1 180px; min-width: 0; max-width: 260px; display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-4); border: 1px solid var(--line2); border-radius: 999px; background: var(--panel); }
 .amtbox:hover { border-color: var(--dim); }
-.amtbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+.amtbox:focus-within { border-color: var(--muted); box-shadow: 0 0 0 3px var(--soft); }
 .amtbox.bad { border-color: var(--red); }
-.amtbox span { color: var(--muted); font-size: var(--fs-sm); }
-.amtbox input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: var(--fs-lg); font-weight: 600; padding: 0; outline: none; font-variant-numeric: tabular-nums; }
-.amtrow .btn.primary { min-height: 52px; }
-@media (max-width: 520px) { .amtrow .btn.primary { flex: 1 1 100%; } }
-.presets { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
-.preset { border-radius: 999px; font-variant-numeric: tabular-nums; }
+.amtbox span { color: var(--muted); font-size: var(--fs-sm); flex: none; }
+.amtbox input { flex: 1 1 auto; width: 100%; min-width: 0; border: 0; background: transparent; font-size: 17px; font-weight: 600; padding: 0; outline: none; font-variant-numeric: tabular-nums; }
+.amount .btn.primary { min-height: 44px; padding: 0 var(--s-5); }
+.presets { display: flex; flex-wrap: wrap; gap: var(--s-1); flex: 1 1 100%; }
+.preset { min-height: 30px; font-size: var(--fs-xs); color: var(--ink2); font-variant-numeric: tabular-nums; }
+#amtMsg { flex: 1 1 100%; margin: 0; }
 #amtMsg:empty { display: none; }
 #amtMsg.bad { color: var(--red); }
+@media (max-width: 520px) { .amtbox { max-width: none; flex: 1 1 0; } }
 
-/* Rejillas (primero celular) */
-.section { margin-top: var(--s-8); }
-.section > h2 { margin-bottom: var(--s-3); }
-.grid { display: grid; gap: var(--s-3); margin-top: var(--s-3); }
-.g-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.g-kpi .card:first-child, .g-kpi .card:last-child { grid-column: 1 / -1; }
-.g-main { grid-template-columns: minmax(0, 1fr); }
+/* Tablero dentro de un marco, como una ventana de app */
+.frame { border: 1px solid var(--line2); border-radius: 16px; background: linear-gradient(180deg, var(--glow), transparent 240px), var(--panel); box-shadow: var(--shadow), inset 0 1px 0 var(--edge); overflow: clip; }
+.fbar { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; justify-content: space-between; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); }
+.fbar .l { display: flex; align-items: center; gap: var(--s-3); min-width: 0; flex-wrap: wrap; }
+.fbar .r { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); }
+.main { display: grid; min-width: 0; align-content: start; }
+.blk { padding: var(--s-5) var(--s-4); border-bottom: 1px solid var(--line); min-width: 0; }
+.row1 { display: grid; grid-template-columns: minmax(0, 1fr); }
+.row1 > .blk:first-child { border-bottom: 1px solid var(--line); }
+@media (min-width: 760px) {
+  .blk { padding: var(--s-5) var(--s-6); }
+  .row1 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  .row1 > .blk:first-child { border-right: 1px solid var(--line); }
+}
+@media (min-width: 1100px) {
+  .desk { grid-template-columns: minmax(0, 1fr) 380px; }
+  .logcol { border-left: 1px solid var(--line); position: sticky; top: 60px; align-self: start; max-height: calc(100vh - 60px); display: flex; flex-direction: column; }
+  .logcol #log { flex: 1; max-height: none; }
+  .main > .blk:last-child { border-bottom: 0; }
+}
+.ch-h { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: space-between; margin-bottom: var(--s-4); }
+.ch-h h2 { font-size: var(--fs-base); display: inline; letter-spacing: -0.015em; }
+.ch-h h2 + .lbl { margin-left: var(--s-2); }
+
+/* Saldo */
+.big { font-size: var(--fs-2xl); font-weight: 600; line-height: 1.08; letter-spacing: -0.035em; margin-top: var(--s-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.big small { font-size: var(--fs-sm); color: var(--muted); font-weight: 500; letter-spacing: 0; margin-left: var(--s-1); }
+.pnlbox { margin-top: var(--s-4); border: 1px solid var(--line2); border-radius: var(--r-2); padding: var(--s-2) var(--s-3); background: var(--panel2); }
+.pnlbox.up { border-color: color-mix(in srgb, var(--up) 35%, var(--line2)); background: color-mix(in srgb, var(--up) 7%, var(--panel)); }
+.pnlbox.down { border-color: color-mix(in srgb, var(--down) 35%, var(--line2)); background: color-mix(in srgb, var(--down) 7%, var(--panel)); }
+.pnl { font-size: var(--fs-lg); font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pnl small { font-size: var(--fs-sm); margin-left: var(--s-2); font-weight: 500; }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-4); }
+.duo .v { font-size: var(--fs-sm); font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+/* Contadores */
+.counters { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+.wr { display: flex; align-items: center; gap: var(--s-3); }
+.wr .v { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.02em; }
+.cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; }
+.cells > div { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); min-width: 0; }
+.cells > div:nth-child(odd) { border-right: 1px solid var(--line); }
+.cells > div:nth-last-child(-n+2) { border-bottom: 0; }
+.cells .v { font-size: var(--fs-md); font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+@media (min-width: 560px) {
+  .counters { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cells > div, .cells > div:nth-child(odd) { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .cells > div:nth-child(3n) { border-right: 0; }
+  .cells > div:nth-child(n+4) { border-bottom: 0; }
+}
+
+/* Agentes: pasos conectados con flechas */
 .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
-@media (min-width: 720px) {
-  .wrap { padding-top: var(--s-6); }
-  h1 { font-size: var(--fs-xl); }
-  .g-kpi { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); }
-  .g-kpi .card:first-child, .g-kpi .card:last-child { grid-column: auto; }
-  .agents { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.agent { position: relative; border: 1px solid var(--line2); border-radius: var(--r-2); padding: var(--s-2) var(--s-3); background: var(--panel2); min-width: 0; }
+.agent .nm { font-size: var(--fs-sm); font-weight: 600; display: inline-flex; align-items: center; gap: 7px; letter-spacing: -0.01em; }
+.agent .nm::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+.agent .ct { font-size: var(--fs-lg); font-weight: 600; margin-top: 2px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.agent .un { color: var(--muted); font-size: var(--fs-xs); }
+.agent .ds { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--s-1); overflow-wrap: anywhere; line-height: 1.45; }
+@media (min-width: 900px) {
+  .agents { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-4); }
+  .agent:not(:last-child)::after { content: ""; position: absolute; top: 22px; right: -15px; width: 12px; border-top: 1px solid var(--dim); }
 }
-@media (min-width: 1020px) {
-  .agents { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .g-main { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-}
-.big { font-size: var(--fs-2xl); font-weight: 600; line-height: 1.15; margin-top: var(--s-2); letter-spacing: -0.02em; }
-.mid { font-size: var(--fs-lg); font-weight: 600; margin-top: var(--s-2); letter-spacing: -0.01em; }
-
-.counters { display: flex; gap: var(--s-4); align-items: center; }
-.counters dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px var(--s-4); font-size: var(--fs-sm); flex: 1; }
-.counters dt { color: var(--muted); }
-.counters dd { margin: 0; text-align: right; }
-
-.agent { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); min-width: 0; }
-.agent .h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2); }
-.agent .nm { font-weight: 600; font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: var(--s-2); }
-.agent .nm::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
-.agent .ct { font-size: var(--fs-md); font-weight: 600; }
-.agent .ds { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--s-1); min-height: 3em; overflow-wrap: anywhere; }
 
 /* Gráficas */
-.chead { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: space-between; margin-bottom: var(--s-3); }
 .tabs { display: flex; gap: var(--s-1); flex-wrap: wrap; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.legend i.ln { width: 14px; height: 0; border-radius: 0; border-top: 1px dashed var(--muted); }
+.legend i.gy { width: 14px; height: 0; border-radius: 0; border-top: 2px solid var(--dim); }
+.legend .lu { background: var(--up); } .legend .ld { background: var(--down); }
+.ctrls { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-bottom: var(--s-3); }
+.ctrls label { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .cwrap { position: relative; }
-canvas.ch { width: 100%; display: block; touch-action: pan-y; cursor: crosshair; border-radius: var(--r-3); }
+canvas.ch { width: 100%; display: block; touch-action: pan-y; cursor: crosshair; }
 #priceCanvas { height: 300px; }
-#eqCanvas { height: 220px; }
-.tip { position: absolute; top: 6px; pointer-events: none; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r-2); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); padding: var(--s-2) var(--s-3); font-size: var(--fs-xs); line-height: 1.45; max-width: 240px; display: none; z-index: 2; }
+#eqCanvas { height: 240px; }
+@media (min-width: 1100px) { #priceCanvas { height: 340px; } }
+.tip { position: absolute; top: 6px; pointer-events: none; background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--r-2); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); padding: var(--s-2) var(--s-3); font-size: var(--fs-xs); line-height: 1.5; max-width: 250px; display: none; z-index: 2; font-variant-numeric: tabular-nums; }
 .tip div:first-child { color: var(--muted); }
 .replay { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; margin-top: var(--s-3); }
-.replay input[type=range] { flex: 1 1 200px; min-height: 40px; accent-color: var(--accent); cursor: pointer; }
-
+.replay input[type=range] { flex: 1 1 200px; min-height: 36px; accent-color: var(--ink2); cursor: pointer; min-width: 0; }
 /* Carga: esqueletos con la forma del contenido que viene */
 .skel { display: none; }
 :root[data-state="loading"] .loadable > .real, :root[data-state="error"] .loadable > .real { visibility: hidden; }
 :root[data-state="loading"] .loadable, :root[data-state="error"] .loadable { position: relative; }
 :root[data-state="loading"] .loadable > .skel, :root[data-state="error"] .loadable > .skel { display: block; position: absolute; inset: 0; }
 :root[data-state="error"] .skel i { animation: none; opacity: .5; }
-.card.loadable > .skel { inset: var(--s-5) !important; }
 .skel i { display: block; height: 12px; border-radius: var(--r-3); background: var(--panel2); margin-bottom: var(--s-3); animation: pulse 1.4s ease-in-out infinite; }
 .skel i.w2 { width: 60%; height: 28px; } .skel i.w3 { width: 40%; } .skel i.w4 { width: 80%; }
 .skel i.fill { height: 100%; margin: 0; }
 
-/* Bitácora */
-.chips { display: flex; gap: var(--s-1); flex-wrap: wrap; margin-bottom: var(--s-3); }
-.chip { border-radius: 999px; padding: 0 var(--s-3); }
-.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--c); margin-right: var(--s-2); }
-.search { width: 100%; min-height: 44px; font-size: var(--fs-base); padding: 0 var(--s-3); border: 1px solid var(--line2); border-radius: var(--r-2); background: var(--bg); margin-bottom: var(--s-3); }
+/* Bitácora estilo archivo de texto */
+.chips { display: flex; gap: var(--s-1); flex-wrap: wrap; margin-bottom: var(--s-2); }
+.chip { padding: 0 10px; min-height: 28px; font-size: var(--fs-xs); background: transparent; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
+.chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); display: inline-block; }
+.chip[aria-pressed="true"] { border-color: var(--muted); background: var(--hover); color: var(--ink); }
+@media (pointer: coarse) { .chip { min-height: 40px; } }
+.search { width: 100%; min-height: 36px; font-family: var(--mono); font-size: 16px; padding: 0 var(--s-3); border: 1px solid var(--line2); border-radius: 999px; background: var(--bg); margin-bottom: var(--s-2); }
 .search:hover { border-color: var(--dim); }
-.search:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
-#log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; font-size: var(--fs-sm); }
-#log li { padding: var(--s-2) 2px; margin: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px var(--s-2); }
+.search:focus-visible { outline: none; border-color: var(--muted); box-shadow: 0 0 0 3px var(--soft); }
+#log { list-style: none; margin: 0; padding: 0; max-height: 460px; overflow: auto; font-family: var(--mono); font-size: var(--fs-xs); line-height: 1.55; }
+#log li { padding: 4px 0; margin: 0; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
 #log li:last-child { border-bottom: 0; }
-#log .t { color: var(--muted); font-variant-numeric: tabular-nums; }
-#log .a { font-weight: 600; display: inline-flex; align-items: center; gap: var(--s-2); }
-#log .a::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--c); }
-#log .m { grid-column: 2; overflow-wrap: anywhere; }
+#log .t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+#log .a { color: var(--c); font-weight: 600; margin-right: 6px; }
+#log .m { color: var(--ink); }
 .empty { color: var(--muted); padding: var(--s-4) 0; text-align: center; }
-#log li.empty { display: block; border: 0; }
+#log li.empty { display: block; font-family: var(--sans); font-size: var(--fs-sm); }
 
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-th, td { padding: var(--s-2) var(--s-2); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th, td { padding: var(--s-2); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; }
-th { color: var(--muted); font-weight: 500; }
+th { color: var(--muted); font-weight: 500; font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .06em; text-transform: uppercase; }
 tbody tr:last-child td { border-bottom: 0; }
 td.r, th.r { text-align: right; }
 tr.ref td { border-top: 1px dashed var(--line2); color: var(--muted); }
 .scroll { overflow-x: auto; }
-.addr { color: var(--muted); font-size: var(--fs-xs); font-family: var(--mono); word-break: break-all; }
-.tag { display: inline-block; font-size: var(--fs-xs); padding: 1px var(--s-2); border-radius: var(--r-3); background: var(--panel2); margin-left: var(--s-1); white-space: nowrap; }
+.addr { color: var(--muted); font-size: var(--fs-2xs); font-family: var(--mono); word-break: break-all; }
+.tag { display: inline-block; font-family: var(--mono); font-size: var(--fs-2xs); padding: 1px var(--s-2); border-radius: var(--r-3); background: var(--panel2); border: 1px solid var(--line2); margin-left: var(--s-1); white-space: nowrap; }
 .tag.general { color: var(--green); } .tag.mixto { color: var(--amber); } .tag.sobreajuste { color: var(--red); }
+.side { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .side .wide { grid-column: 1 / -1; } }
 
 .fs13{font-size:var(--fs-sm)} .mb6{margin-bottom:var(--s-2)} .mb8{margin-bottom:var(--s-3)} .mt4{margin-top:var(--s-1)} .mt6{margin-top:var(--s-2)} .mt10{margin-top:var(--s-3)} .mt14{margin-top:var(--s-4)}
 
 /* Secciones plegables */
-.more { margin-top: var(--s-8); }
-.more > h2 { margin-bottom: var(--s-3); }
-details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-1); box-shadow: var(--shadow); }
+.more { margin-top: var(--s-12); max-width: 900px; }
+.more > .lbl { display: block; margin-bottom: var(--s-2); }
+.more > h2 { font-size: var(--fs-xl); letter-spacing: -0.03em; line-height: 1.15; }
+.more > h2 span { color: var(--muted); }
+.more > h2 { margin-bottom: var(--s-5); }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-1); }
 details + details { margin-top: var(--s-2); }
-summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 0 var(--s-5); cursor: pointer; font-size: var(--fs-base); font-weight: 600; list-style: none; border-radius: var(--r-1); }
+summary { min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 0 var(--s-4); cursor: pointer; font-size: var(--fs-base); font-weight: 600; list-style: none; border-radius: var(--r-1); }
 summary:hover { background: var(--panel2); }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; width: 8px; height: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg) translateY(-2px); transition: transform var(--dur-short) ease-out; flex: none; }
 details[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
 details[open] > summary { border-bottom: 1px solid var(--line); border-radius: var(--r-1) var(--r-1) 0 0; }
-details > div { padding: var(--s-4) var(--s-5) var(--s-5); }
+details > div { padding: var(--s-4); }
 fieldset { border: 0; padding: 0; margin: 0 0 var(--s-5); min-width: 0; }
 legend { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s-1); padding: 0; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
 .field small, .check small { display: block; color: var(--muted); font-size: var(--fs-xs); }
-.field input { min-height: 40px; width: 100%; font-size: var(--fs-base); padding: 0 var(--s-3); border: 1px solid var(--line2); border-radius: var(--r-2); background: var(--bg); text-align: right; }
+.field input { min-height: 40px; width: 100%; font-family: var(--mono); font-size: 16px; padding: 0 var(--s-3); border: 1px solid var(--line2); border-radius: var(--r-2); background: var(--bg); text-align: right; }
 .field input:hover { border-color: var(--dim); }
-.field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+.field input:focus-visible { outline: none; border-color: var(--muted); box-shadow: 0 0 0 3px var(--soft); }
 .field input[aria-invalid="true"] { border-color: var(--red); }
 .check { display: flex; gap: var(--s-3); align-items: center; min-height: 48px; padding: var(--s-2) 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
-.foot { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--s-8); text-align: center; }
+.check input { width: 20px; height: 20px; accent-color: var(--focus); flex: none; }
+.foot { color: var(--muted); font-size: var(--fs-xs); margin: var(--s-12) 0 var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand">
-      <h1>Simulador de memecoins</h1>
-      <div class="tagline">Seis agentes con reglas fijas operan memecoins de Solana con dinero ficticio.</div>
-    </div>
-    <div class="topctl">
-      <span class="pill" id="modePill"><i></i><span id="modeTxt">Repetición</span></span>
-      <div class="modes" role="group" aria-label="Fuente de precios">
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Simulador de memecoins</div>
+    <nav class="nav" aria-label="Secciones">
+      <button type="button" class="lnk" data-go="panel">Panel</button>
+      <button type="button" class="lnk" data-go="graficas">Gráficas</button>
+      <button type="button" class="lnk" data-go="logcol">Bitácora</button>
+      <button type="button" class="lnk" data-go="resumen">Resumen</button>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="seg" role="group" aria-label="Fuente de precios">
         <button type="button" id="mReplay" aria-pressed="true">Repetición</button>
         <button type="button" id="mLive" aria-pressed="false">En vivo</button>
       </div>
-      <button type="button" class="ghost" id="themeBtn" aria-label="Cambiar entre tema automático, claro y oscuro">Tema: automático</button>
-    </div>
-  </header>
-  <div class="statusline" id="statusLine"></div>
-  <div class="warn" id="liveWarn" role="status" hidden></div>
-  <noscript><div class="card noscript">Esta página necesita JavaScript para calcular la simulación. No usa cookies ni manda datos tuyos.</div></noscript>
+      <button type="button" class="btn themebtn" id="themeBtn" aria-label="Tema oscuro. Cambiar a claro"><i aria-hidden="true"></i></button>
+    </nav>
+  </div>
+</header>
 
-  <section class="card amount" aria-labelledby="amtTitle">
-    <h2 id="amtTitle">¿Con cuánto quieres simular?</h2>
-    <p class="sub">Dinero ficticio. Escribe un monto en pesos, de 100 a 1,000,000, y la simulación empieza de nuevo con ese monto.</p>
-    <div class="amtrow">
-      <label class="sr" for="amtIn">Monto en pesos mexicanos</label>
+<main class="wrap">
+  <section class="hero" aria-labelledby="heroTitle">
+    <h1 id="heroTitle">Seis agentes operan memecoins de Solana.<span>Con dinero ficticio y todas las comisiones.</span></h1>
+    <p class="lead">Precios reales de GeckoTerminal, reglas fijas de código y el costo completo de ir de tu banco a Phantom y regresar. Nada de esto toca dinero real.</p>
+    <div class="status">
+      <span class="pill" id="modePill"><i></i><span id="modeTxt">Repetición</span></span>
+      <div class="statusline" id="statusLine" role="status"></div>
+    </div>
+    <div class="warn" id="liveWarn" role="status" hidden></div>
+    <noscript><div class="warn noscript">Esta página necesita JavaScript para calcular la simulación. No usa cookies ni manda datos tuyos.</div></noscript>
+    <div class="amount" role="group" aria-labelledby="amtLbl">
+      <span class="sr" id="amtLbl">Capital inicial en pesos mexicanos, de 100 a 1,000,000</span>
+      <label class="sr" for="amtIn">Monto en pesos mexicanos, de 100 a 1,000,000</label>
       <div class="amtbox" id="amtBox"><span aria-hidden="true">$</span><input id="amtIn" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" aria-describedby="amtMsg"><span aria-hidden="true">MXN</span></div>
       <button type="button" class="btn primary" id="amtGo">Simular</button>
+      <div class="presets" id="presets" role="group" aria-label="Montos rápidos"></div>
+      <p class="sub" id="amtMsg" role="status" aria-live="polite"></p>
     </div>
-    <div class="presets" id="presets" role="group" aria-label="Montos rápidos"></div>
-    <p class="sub" id="amtMsg" role="status" aria-live="polite"></p>
   </section>
 
-  <div class="grid g-kpi">
-    <div class="card loadable"><div class="real">
-      <div class="label">Saldo si retiras a tu banco</div>
-      <div class="big num" id="kSaldo">–</div>
-      <div class="sub num" id="kSaldoSub">–</div>
-    </div><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></div>
-    <div class="card loadable"><div class="real">
-      <div class="label">Ganancia o pérdida</div>
-      <div class="mid num" id="kPnl">–</div>
-      <div class="sub num" id="kPnlSub">–</div>
-      <div class="sub num" id="kPnlWhy"></div>
-    </div><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></div>
-    <div class="card">
-      <div class="label">Capital inicial</div>
-      <div class="mid num" id="kCap">–</div>
-      <div class="sub num" id="kCapSub">–</div>
-    </div>
-    <div class="card loadable"><div class="real">
-      <div class="label">Operaciones</div>
-      <div class="mt6 counters">
-        <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Porcentaje de operaciones ganadoras">
-          <circle cx="32" cy="32" r="25" fill="none" stroke="var(--red)" stroke-opacity=".55" stroke-width="9"></circle>
-          <circle id="donut" cx="32" cy="32" r="25" fill="none" stroke="var(--green)" stroke-width="9" stroke-dasharray="0 999" transform="rotate(-90 32 32)"></circle>
-          <text id="donutTxt" x="32" y="36" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">–</text>
-        </svg>
-        <dl class="num">
-          <dt>Ganadas</dt><dd class="up" id="cW">0</dd>
-          <dt>Perdidas</dt><dd class="down" id="cL">0</dd>
-          <dt>Comisiones</dt><dd id="cFee">–</dd>
-          <dt>Slippage</dt><dd id="cSlip">–</dd>
-        </dl>
-      </div>
-    </div><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></div>
-  </div>
-
-  <section class="section" aria-labelledby="agTitle">
-    <h2 id="agTitle">Agentes</h2>
-    <div class="loadable"><div class="agents real" id="agents"></div><div class="skel" aria-hidden="true"><i class="fill"></i></div></div>
-  </section>
-
-  <div class="grid g-main">
-    <div class="card">
-      <div class="chead">
-        <h2>Precio por minuto</h2>
-        <div class="tabs" id="tokTabs" role="group" aria-label="Token"></div>
-      </div>
-      <div class="cwrap loadable">
-        <canvas class="ch real" id="priceCanvas" aria-label="Velas de 1 minuto del token elegido, con compras y ventas"></canvas>
-        <div class="tip" id="priceTip" role="status"></div>
-        <div class="skel" aria-hidden="true"><i class="fill"></i></div>
-      </div>
-      <div class="replay">
-        <button type="button" class="zb" id="pzOut" aria-label="Alejar">−</button>
-        <button type="button" class="zb" id="pzIn" aria-label="Acercar">+</button>
-        <button type="button" class="btn" id="pzReset">Ver todo</button>
-        <span class="sub" id="tokInfo"></span>
-      </div>
-      <div class="hint">Arrastra de lado para moverte, pellizca o usa + y − para acercar, y toca una vela para ver su precio y la operación de ese minuto.</div>
-    </div>
-
-    <div class="card">
-      <div class="chead">
-        <h2>Curva de capital en pesos</h2>
-        <div class="tabs" role="group" aria-label="Ventana">
-          <button type="button" class="tab" data-win="60" aria-pressed="false">1H</button>
-          <button type="button" class="tab" data-win="120" aria-pressed="false">2H</button>
-          <button type="button" class="tab" data-win="0" aria-pressed="true">Todo</button>
+  <div class="frame" id="panel">
+    <div class="fbar">
+      <div class="l"><span class="lbl">Tramo <b id="span">–</b></span><span class="lbl" id="spanSrc">velas de 1 min · GeckoTerminal</span></div>
+      <div class="r">
+        <div class="seg" role="group" aria-label="Ventana de las gráficas">
+          <button type="button" data-win="60" aria-pressed="false">1H</button>
+          <button type="button" data-win="120" aria-pressed="false">2H</button>
+          <button type="button" data-win="240" aria-pressed="false">4H</button>
+          <button type="button" data-win="0" aria-pressed="true">Todo</button>
         </div>
+        <button type="button" class="btn" id="lastBtn">Último dato</button>
       </div>
-      <div class="cwrap loadable">
-        <canvas class="ch real" id="eqCanvas" aria-label="Saldo en pesos minuto a minuto; puntos verdes y rojos en cada venta"></canvas>
-        <div class="tip" id="eqTip" role="status"></div>
-        <div class="skel" aria-hidden="true"><i class="fill"></i></div>
+    </div>
+    <div class="desk">
+      <div class="main">
+        <div class="row1">
+          <section class="blk loadable" aria-labelledby="saldoT"><div class="real">
+            <div class="lbl" id="saldoT">Saldo si retiras a tu banco <b id="kAt"></b></div>
+            <div class="big" id="kSaldo">–</div>
+            <div class="pnlbox" id="kPnlBox">
+              <div class="lbl">Ganancia o pérdida</div>
+              <div class="pnl" id="kPnl">–</div>
+              <div class="sub num" id="kPnlSub">–</div>
+            </div>
+            <div class="duo">
+              <div><div class="lbl">Capital inicial</div><div class="v" id="kCap">–</div></div>
+              <div><div class="lbl">Sin reglas de saldo</div><div class="v" id="kNoRules">–</div></div>
+            </div>
+            <div class="sub num" id="kSaldoSub">–</div>
+            <div class="sub num" id="kPnlWhy"></div>
+            <div class="sub num" id="kCapSub"></div>
+          </div><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></section>
+          <section class="blk loadable" aria-labelledby="contT"><div class="real">
+            <div class="ch-h"><div><h2 id="contT">Contadores</h2></div></div>
+            <div class="counters">
+              <div class="wr">
+                <svg width="84" height="84" viewBox="0 0 64 64" role="img" aria-label="Porcentaje de operaciones ganadoras">
+                  <circle cx="32" cy="32" r="25" fill="none" stroke="var(--down)" stroke-opacity=".5" stroke-width="7"></circle>
+                  <circle id="donut" cx="32" cy="32" r="25" fill="none" stroke="var(--up)" stroke-width="7" stroke-dasharray="0 999" transform="rotate(-90 32 32)"></circle>
+                  <text id="donutTxt" x="32" y="36" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">–</text>
+                </svg>
+                <div><div class="lbl">Ganadoras</div><div class="v num"><span class="up" id="cW">0</span> / <span class="down" id="cL">0</span></div><div class="sub num" id="wrTxt">–</div></div>
+              </div>
+              <div class="cells">
+                <div><div class="lbl">Pares vistos</div><div class="v" id="kScan">–</div></div>
+                <div><div class="lbl">Pasan filtros</div><div class="v" id="kPass">–</div></div>
+                <div><div class="lbl">Cerradas</div><div class="v" id="kClosed">–</div></div>
+                <div><div class="lbl">Abiertas</div><div class="v" id="kOpen">–</div></div>
+                <div><div class="lbl">Comisiones</div><div class="v down" id="cFee">–</div></div>
+                <div><div class="lbl">Slippage</div><div class="v down" id="cSlip">–</div></div>
+              </div>
+            </div>
+          </div><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></section>
+        </div>
+
+        <section class="blk" aria-labelledby="agTitle">
+          <div class="ch-h"><div><h2 id="agTitle">Agentes</h2><span class="lbl">en cadena</span></div><span class="lbl">Última actividad <b id="agLast">–</b></span></div>
+          <div class="loadable"><div class="agents real" id="agents"></div><div class="skel" aria-hidden="true"><i class="fill"></i></div></div>
+        </section>
+
+        <section class="blk" aria-labelledby="eqTitle">
+          <div class="ch-h">
+            <div><h2 id="eqTitle">Curva de capital</h2><span class="lbl">MXN</span></div>
+            <div class="legend lbl"><span><i class="lu"></i>venta +</span><span><i class="ld"></i>venta −</span><span><i class="gy"></i>sin reglas</span><span><i class="ln"></i>capital inicial</span></div>
+          </div>
+          <div class="cwrap loadable">
+            <canvas class="ch real" id="eqCanvas" aria-label="Saldo en pesos minuto a minuto; puntos en cada venta"></canvas>
+            <div class="tip" id="eqTip" role="status"></div>
+            <div class="skel" aria-hidden="true"><i class="fill"></i></div>
+          </div>
+          <div class="sub" id="ruleNote"></div>
+          <div class="replay" id="replayBox">
+            <button type="button" class="btn primary" id="play">Pausar</button>
+            <input type="range" id="cursor" min="0" max="0" value="0" aria-label="Minuto de la repetición">
+            <span class="num lbl" id="clock">–</span>
+          </div>
+        </section>
+
+        <section class="blk" id="graficas" aria-labelledby="pxTitle">
+          <div class="ch-h">
+            <div><h2 id="pxTitle">Precio por minuto</h2><span class="lbl" id="scaleTag">USD</span></div>
+            <div class="tabs" id="tokTabs" role="group" aria-label="Token"></div>
+          </div>
+          <div class="ctrls">
+            <label><span class="lbl">Estilo</span><select class="sel" id="styleSel">
+              <option value="velas">Velas</option><option value="linea">Línea</option><option value="area">Área</option><option value="ohlc">Barras OHLC</option><option value="ha">Heikin-Ashi</option>
+            </select></label>
+            <label><span class="lbl">Colores</span><select class="sel" id="palSel">
+              <option value="vr">Verde y rojo</option><option value="ao">Azul y naranja</option><option value="mono">Monocromo</option>
+            </select></label>
+            <label><span class="lbl">Ver por</span><select class="sel" id="scaleSel">
+              <option value="precio">Precio</option><option value="cap">Market cap</option>
+            </select></label>
+          </div>
+          <div class="cwrap loadable">
+            <canvas class="ch real" id="priceCanvas" aria-label="Precio de 1 minuto del token elegido, con compras y ventas"></canvas>
+            <div class="tip" id="priceTip" role="status"></div>
+            <div class="skel" aria-hidden="true"><i class="fill"></i></div>
+          </div>
+          <div class="replay">
+            <button type="button" class="zb" id="pzOut" aria-label="Alejar">−</button>
+            <button type="button" class="zb" id="pzIn" aria-label="Acercar">+</button>
+            <button type="button" class="btn" id="pzReset">Ver todo</button>
+            <span class="sub" id="tokInfo"></span>
+          </div>
+          <div class="hint" id="scaleNote"></div>
+          <div class="hint">Arrastra de lado para moverte, pellizca o usa + y − para acercar, y toca un punto para ver su precio y la operación de ese minuto.</div>
+        </section>
+
+        <section class="blk loadable" aria-labelledby="sideT"><div class="real side">
+          <div class="wide"><h2 id="sideT" class="mb8">Posiciones abiertas</h2><div id="openPos" class="fs13 sub"></div></div>
+          <div><h3>Pools que vio el Scout</h3>
+          <div class="scroll"><table><thead><tr><th>Token</th><th class="r">Vol. 1 h</th><th class="r">Top 10</th><th>Filtro</th></tr></thead><tbody id="tokBody"></tbody></table></div></div>
+          <div><h3>Operaciones cerradas</h3>
+          <div class="scroll"><table><thead><tr><th>Token</th><th>Hora</th><th class="r">Precio</th><th class="r">Neto</th></tr></thead><tbody id="trBody"></tbody></table></div></div>
+        </div><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></section>
       </div>
-      <div class="mt6 sub" id="ruleNote"></div>
-      <div class="replay" id="replayBox">
-        <button type="button" class="btn primary" id="play">Pausar</button>
-        <input type="range" id="cursor" min="0" max="0" value="0" aria-label="Minuto de la repetición">
-        <span class="num" id="clock">–</span>
-      </div>
+
+      <aside class="blk logcol" id="logcol" aria-labelledby="logT">
+        <div class="ch-h"><div><h2 id="logT">Bitácora</h2><span class="lbl">agentes.log</span></div><span class="lbl" id="logCount">–</span></div>
+        <div class="chips" id="chips" role="group" aria-label="Filtrar por agente"></div>
+        <input class="search" id="q" type="search" placeholder="Buscar token, filtro o venta" aria-label="Buscar en la bitácora" maxlength="60">
+        <div class="loadable"><ul id="log" class="real"></ul><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></div>
+      </aside>
     </div>
   </div>
 
-  <div class="grid g-main">
-    <div class="card">
-      <h2 class="mb8">Bitácora del Logger</h2>
-      <div class="chips" id="chips" role="group" aria-label="Filtrar por agente"></div>
-      <input class="search" id="q" type="search" placeholder="Buscar en la bitácora" aria-label="Buscar en la bitácora" maxlength="60">
-      <div class="loadable"><ul id="log" class="real"></ul><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></div>
-    </div>
-    <div class="card">
-      <div class="loadable"><div class="real">
-      <h3>Posiciones abiertas</h3>
-      <div id="openPos" class="fs13 sub"></div>
-      <h3>Pools que vio el Scout</h3>
-      <div class="scroll"><table><thead><tr><th>Token</th><th class="r">Vol. 1 h</th><th class="r">Top 10</th><th>Filtro</th></tr></thead><tbody id="tokBody"></tbody></table></div>
-      <h3>Operaciones cerradas</h3>
-      <div class="scroll"><table><thead><tr><th>Token</th><th>Hora</th><th class="r">Precio</th><th class="r">Neto</th></tr></thead><tbody id="trBody"></tbody></table></div>
-    </div><div class="skel" aria-hidden="true"><i class="w3"></i><i class="w2"></i><i class="w4"></i></div></div>
-    </div>
-  </div>
-
-  <section class="more" aria-labelledby="moreTitle">
-  <h2 id="moreTitle">Detalles y fuentes</h2>
+  <section class="more" id="resumen" aria-labelledby="moreTitle">
+  <span class="lbl">Resumen</span>
+  <h2 id="moreTitle">Por qué pierde y de dónde salen los números. <span>Reglas, comisiones y fuentes.</span></h2>
   <details open id="lessons">
     <summary>Por qué quedó en pérdida y qué aprendí</summary>
     <div>
@@ -469,7 +555,7 @@ legend { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); margin-bo
   </section>
 
   <div class="foot" id="foot"></div>
-</div>
+</main>
 
 <script>
 {
@@ -562,7 +648,7 @@ let mode = "replay";
 let DATA = REPLAY, toks = [], res = null, resNo = null;
 let cur = 0;               // minuto absoluto que se muestra
 let selTok = 0, agentFilter = "all", query = "";
-let playing = null, liveTimer = null, live = null, liveBusy = false;
+let playing = null, liveTimer = null, live = null, liveBusy = false, liveNextAt = 0, freshTimer = null;
 
 function clockOf(idx, withSec) {
   const d = new Date((DATA.firstTs + idx * DATA.step - 6 * 3600) * 1000);
@@ -578,7 +664,7 @@ function Chart(canvas, tip, cfg) {
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   function dims() {
     const r = canvas.getBoundingClientRect();
-    return { W: Math.max(200, r.width), H: Math.max(120, r.height), L: 6, R: 64, T: 8, B: 22 };
+    return { W: Math.max(200, r.width), H: Math.max(120, r.height), L: 2, R: 72, T: 8, B: 22 };
   }
   function clamp() {
     const n = st.n, minSpan = Math.min(12, Math.max(2, n));
@@ -605,11 +691,11 @@ function Chart(canvas, tip, cfg) {
     let lo = Infinity, hi = -Infinity;
     for (let i = i0; i <= i1; i++) { const r = cfg.range(i); if (r) { lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); } }
     (cfg.refs ? cfg.refs() : []).forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
-    if (!isFinite(lo)) { g.fillStyle = css("--muted"); g.font = "12px " + css("--sans"); g.fillText("Sin datos todavía", d.L + 8, d.T + 20); return; }
+    if (!isFinite(lo)) { g.fillStyle = css("--muted"); g.font = "13px " + css("--sans"); g.fillText("Sin datos todavía", d.L + 8, d.T + 20); return; }
     const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.01 || 1;
     lo -= pad; hi += pad;
     const Y = v => d.T + (hi - v) / (hi - lo) * ph;
-    g.font = "11.5px " + css("--sans");
+    g.font = "11px " + css("--mono");
     g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
     for (let q = 0; q <= 4; q++) {
       const v = lo + (hi - lo) * q / 4, y = Math.round(Y(v)) + 0.5;
@@ -719,26 +805,117 @@ function Chart(canvas, tip, cfg) {
 /* ---------- Datos que pintan las gráficas ---------- */
 function fillsAt(i, sym) { return res.fills.filter(f => f.i === i && (!sym || f.sym === sym)); }
 
+/* Preferencias de la gráfica: se guardan en la dirección de la página (después del #).
+   Esa parte nunca se envía a ningún servidor y no usa cookies ni almacenamiento del navegador. */
+const PREF_OK = { v: ["velas", "linea", "area", "ohlc", "ha"], c: ["vr", "ao", "mono"], e: ["precio", "cap"], t: ["dark", "light"] };
+const prefs = { v: "velas", c: "vr", e: "precio", t: "dark" };
+function readPrefs() {
+  const h = typeof location !== "undefined" && typeof location.hash === "string" ? location.hash.slice(1, 120) : "";
+  h.split("&").forEach(kv => {
+    const i = kv.indexOf("="); if (i < 1) return;
+    const key = kv.slice(0, i), val = kv.slice(i + 1);
+    if (Object.prototype.hasOwnProperty.call(PREF_OK, key) && PREF_OK[key].includes(val)) prefs[key] = val;
+  });
+}
+function savePrefs() {
+  if (typeof history === "undefined" || !history.replaceState) return;
+  const h = "#v=" + prefs.v + "&c=" + prefs.c + "&e=" + prefs.e + "&t=" + prefs.t;
+  try { history.replaceState(null, "", h); } catch (_) {}
+}
+function applyLook() {
+  const de = document.documentElement;
+  if (prefs.t === "light") de.dataset.theme = "light"; else delete de.dataset.theme;
+  if (prefs.c === "vr") delete de.dataset.pal; else de.dataset.pal = prefs.c;
+  const tb = $("themeBtn");
+  tb.setAttribute("aria-label", prefs.t === "light" ? "Tema claro. Cambiar a oscuro" : "Tema oscuro. Cambiar a claro");
+  $("styleSel").value = prefs.v; $("palSel").value = prefs.c; $("scaleSel").value = prefs.e;
+}
+
+/* Market cap: GeckoTerminal da FDV siempre y market cap solo para tokens verificados.
+   Uso market cap si existe y si no FDV, y lo digo en la gráfica. */
+function capInfo(T) {
+  const m = T.meta, base = m.priceUsd > 0 ? m.priceUsd : T.lastPrice;
+  if (m.mcapUsd > 0 && base > 0) return { f: m.mcapUsd / base, name: "Market cap" };
+  if (m.fdvUsd > 0 && base > 0) return { f: m.fdvUsd / base, name: "FDV" };
+  return null;
+}
+function scaleOf(T) {
+  if (prefs.e !== "cap") return { f: 1, name: "Precio" };
+  return capInfo(T) || { f: 1, name: "Precio" };
+}
+const usdShort = v => {
+  const a = Math.abs(v);
+  if (a >= 1e9) return "$" + (v / 1e9).toFixed(2) + " mil M";
+  if (a >= 1e6) return "$" + (v / 1e6).toFixed(a >= 1e8 ? 0 : 2) + " M";
+  if (a >= 1e3) return "$" + (v / 1e3).toFixed(a >= 1e5 ? 0 : 1) + " mil";
+  return "$" + Number(v).toPrecision(4);
+};
+// Heikin-Ashi: velas promediadas que suavizan el ruido; se calculan una vez por token
+function haOf(T) {
+  if (T._ha) return T._ha;
+  const out = []; let po = null, pc = null;
+  for (let i = 0; i < DATA.minutes; i++) {
+    const c = T.candle[i]; if (!c) continue;
+    const hc = (c.o + c.h + c.l + c.c) / 4, ho = po === null ? (c.o + c.c) / 2 : (po + pc) / 2;
+    out[i] = { o: ho, c: hc, h: Math.max(c.h, ho, hc), l: Math.min(c.l, ho, hc), v: c.v };
+    po = ho; pc = hc;
+  }
+  T._ha = out; return out;
+}
+const barOf = (T, i) => prefs.v === "ha" ? haOf(T)[i] : T.candle[i];
+
 const priceChart = Chart($("priceCanvas"), $("priceTip"), {
   minX: () => 0, warm: true,
-  range(i) { const T = toks[selTok]; const c = T && i <= cur && T.candle[i]; return c ? [c.l, c.h] : null; },
-  yFmt: v => Number(v).toPrecision(4),
+  range(i) {
+    const T = toks[selTok]; if (!T || i > cur) return null;
+    const c = barOf(T, i); if (!c) return null;
+    const f = scaleOf(T).f;
+    return prefs.v === "linea" || prefs.v === "area" ? [c.c * f, c.c * f] : [c.l * f, c.h * f];
+  },
+  yFmt: v => prefs.e === "cap" ? usdShort(v) : Number(v).toPrecision(4),
   paint(g, s) {
     const T = toks[selTok]; if (!T) return;
-    const w = Math.max(1, s.bw * 0.68);
-    for (let i = s.i0; i <= Math.min(s.i1, cur); i++) {
-      const c = T.candle[i]; if (!c) continue;
-      const col = c.c >= c.o ? s.css("--green") : s.css("--red");
-      const x = s.X(i);
-      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(Math.round(x) + 0.5, s.Y(c.h)); g.lineTo(Math.round(x) + 0.5, s.Y(c.l)); g.stroke();
-      const yo = s.Y(c.o), yc = s.Y(c.c);
-      g.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yc - yo)));
+    const f = scaleOf(T).f, up = s.css("--up"), dn = s.css("--down"), mono = prefs.c === "mono";
+    const last = Math.min(s.i1, cur), w = Math.max(1, s.bw * 0.62);
+    if (prefs.v === "linea" || prefs.v === "area") {
+      const pts = [];
+      for (let i = s.i0; i <= last; i++) { const c = T.candle[i]; if (c) pts.push([s.X(i), s.Y(c.c * f)]); }
+      if (pts.length) {
+        let lastC = null; for (let i = last; i >= s.i0 && !lastC; i--) lastC = T.candle[i];
+        let firstC = null; for (let i = s.i0; i <= last && !firstC; i++) firstC = T.candle[i];
+        const col = mono ? s.css("--ink") : (lastC && firstC && lastC.c >= firstC.c ? up : dn);
+        if (prefs.v === "area") {
+          const H = g.canvas.height / (window.devicePixelRatio || 1);
+          const grad = g.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, col); grad.addColorStop(1, "transparent");
+          g.save(); g.globalAlpha = 0.16; g.fillStyle = grad;
+          g.beginPath(); g.moveTo(pts[0][0], H); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(pts[pts.length - 1][0], H); g.closePath(); g.fill(); g.restore();
+        }
+        g.strokeStyle = col; g.lineWidth = 1.75; g.lineJoin = "round";
+        g.beginPath(); pts.forEach((p, j) => j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      }
+    } else {
+      for (let i = s.i0; i <= last; i++) {
+        const c = barOf(T, i); if (!c) continue;
+        const rise = c.c >= c.o, col = rise ? up : dn, x = s.X(i), xr = Math.round(x) + 0.5;
+        g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+        if (prefs.v === "ohlc") {
+          const t = Math.max(2, w / 2);
+          g.beginPath(); g.moveTo(xr, s.Y(c.h * f)); g.lineTo(xr, s.Y(c.l * f));
+          g.moveTo(xr - t, Math.round(s.Y(c.o * f)) + 0.5); g.lineTo(xr, Math.round(s.Y(c.o * f)) + 0.5);
+          g.moveTo(xr, Math.round(s.Y(c.c * f)) + 0.5); g.lineTo(xr + t, Math.round(s.Y(c.c * f)) + 0.5); g.stroke();
+          continue;
+        }
+        g.beginPath(); g.moveTo(xr, s.Y(c.h * f)); g.lineTo(xr, s.Y(c.l * f)); g.stroke();
+        const yo = s.Y(c.o * f), yc = s.Y(c.c * f), top = Math.min(yo, yc), hgt = Math.max(1, Math.abs(yc - yo));
+        if (mono && rise) { g.fillStyle = s.css("--panel"); g.fillRect(x - w / 2, top, w, hgt); g.strokeRect(Math.round(x - w / 2) + 0.5, Math.round(top) + 0.5, Math.max(1, Math.round(w) - 1), Math.max(1, Math.round(hgt) - 1)); }
+        else g.fillRect(x - w / 2, top, w, hgt);
+      }
     }
-    res.fills.forEach(f => {
-      if (f.sym !== T.meta.sym || f.i > cur || f.i < s.i0 || f.i > s.i1) return;
-      const x = s.X(f.i), y = s.Y(f.price), buy = f.side === "buy";
-      g.fillStyle = buy ? s.css("--green") : s.css("--red");
+    res.fills.forEach(fl => {
+      if (fl.sym !== T.meta.sym || fl.i > cur || fl.i < s.i0 || fl.i > s.i1) return;
+      const x = s.X(fl.i), y = s.Y(fl.price * f), buy = fl.side === "buy";
+      g.fillStyle = buy ? up : dn;
       g.strokeStyle = s.css("--panel"); g.lineWidth = 1.5;
       g.beginPath();
       if (buy) { g.moveTo(x, y + 4); g.lineTo(x - 6, y + 14); g.lineTo(x + 6, y + 14); }
@@ -748,12 +925,14 @@ const priceChart = Chart($("priceCanvas"), $("priceTip"), {
   },
   tip(i) {
     const T = toks[selTok]; if (!T || i > cur) return null;
-    const c = T.candle[i];
+    const c = T.candle[i], sc = scaleOf(T);
     const out = [{ t: T.meta.sym + ", " + clockOf(i) + " h" }];
     if (!c) out.push({ t: "Sin operaciones en este minuto" });
     else {
       out.push({ t: "Abre " + pxf(c.o) + "  Cierra " + pxf(c.c) });
       out.push({ t: "Máx " + pxf(c.h) + "  Mín " + pxf(c.l) });
+      if (sc.f !== 1) out.push({ t: sc.name + " al cierre " + usdShort(c.c * sc.f) });
+      if (prefs.v === "ha") { const h = haOf(T)[i]; if (h) out.push({ t: "Heikin-Ashi: abre " + pxf(h.o) + ", cierra " + pxf(h.c) }); }
       out.push({ t: "Volumen del minuto US$" + nf0.format(c.v) + ", de la hora US$" + nf0.format(T.vol1h[i]) });
       out.push({ t: sgn((c.c / c.o - 1) * 100, x => x.toFixed(2)) + "% en el minuto", cls: c.c >= c.o ? "up" : "down" });
     }
@@ -764,7 +943,16 @@ const priceChart = Chart($("priceCanvas"), $("priceTip"), {
     return out;
   }
 });
-
+function renderScaleNote() {
+  const T = toks[selTok], tag = $("scaleTag"), note = $("scaleNote");
+  if (prefs.e !== "cap" || !T) { tag.textContent = "Precio en USD"; note.textContent = ""; return; }
+  const ci = capInfo(T);
+  if (!ci) { tag.textContent = "Precio en USD"; note.textContent = "No hay market cap ni FDV de " + T.meta.sym + ", así que se muestra el precio."; return; }
+  tag.textContent = ci.name + " en USD";
+  note.textContent = ci.name === "Market cap"
+    ? "Market cap de GeckoTerminal, escalado con el precio de cada minuto."
+    : "Es FDV (valor si circularan todas las monedas), de GeckoTerminal. Su market cap solo existe para tokens verificados y este no lo tiene" + (mode === "replay" ? "; en la repetición solo guardé FDV" : "") + ". Se escala con el precio de cada minuto.";
+}
 function eqMxn(r, i) { const j = k(i); return j >= 0 && j < r.eqSeries.length ? mxnOf(r, r.eqSeries[j]) : null; }
 const eqChart = Chart($("eqCanvas"), $("eqTip"), {
   minX: () => DATA.replayStart,
@@ -778,8 +966,19 @@ const eqChart = Chart($("eqCanvas"), $("eqTip"), {
   yFmt: v => nf0.format(v),
   paint(g, s) {
     const base = res.params.capitalMxn;
-    g.strokeStyle = s.css("--muted"); g.setLineDash([4, 4]); g.lineWidth = 1;
-    g.beginPath(); g.moveTo(0, s.Y(base)); g.lineTo(5000, s.Y(base)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = s.css("--muted"); g.setLineDash([3, 4]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, Math.round(s.Y(base)) + 0.5); g.lineTo(5000, Math.round(s.Y(base)) + 0.5); g.stroke(); g.setLineDash([]);
+    g.fillStyle = s.css("--muted"); g.font = "11px " + s.css("--mono");
+    g.fillText("capital inicial", s.X(Math.max(s.i0, DATA.replayStart)) + 6, s.Y(base) - 6);
+    // relleno suave bajo la línea con reglas
+    const H = g.canvas.height / (window.devicePixelRatio || 1), xs = [];
+    for (let i = Math.max(s.i0, DATA.replayStart); i <= Math.min(s.i1, cur); i++) { const v = eqMxn(res, i); if (v !== null) xs.push([s.X(i), s.Y(v)]); }
+    if (xs.length > 1) {
+      const grad = g.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, s.css("--ink")); grad.addColorStop(1, "transparent");
+      g.save(); g.globalAlpha = 0.07; g.fillStyle = grad; g.beginPath(); g.moveTo(xs[0][0], H);
+      xs.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(xs[xs.length - 1][0], H); g.closePath(); g.fill(); g.restore();
+    }
     const line = (r, col, wd) => {
       g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let first = true;
       for (let i = Math.max(s.i0, DATA.replayStart); i <= Math.min(s.i1, cur); i++) {
@@ -789,12 +988,13 @@ const eqChart = Chart($("eqCanvas"), $("eqTip"), {
       g.stroke();
     };
     line(resNo, s.css("--dim"), 1.5);
-    line(res, s.css("--accent"), 2.25);
+    line(res, s.css("--ink2"), 1.75);
     res.trades.forEach(t => {
       if (t.iOut > cur || t.iOut < s.i0 || t.iOut > s.i1) return;
       const v = eqMxn(res, t.iOut); if (v === null) return;
-      g.fillStyle = t.pnlUsd >= 0 ? s.css("--green") : s.css("--red");
-      g.beginPath(); g.arc(s.X(t.iOut), s.Y(v), 3.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = t.pnlUsd >= 0 ? s.css("--up") : s.css("--down");
+      g.strokeStyle = s.css("--panel"); g.lineWidth = 1.5;
+      g.beginPath(); g.arc(s.X(t.iOut), s.Y(v), 3.5, 0, Math.PI * 2); g.fill(); g.stroke();
     });
   },
   tip(i) {
@@ -879,53 +1079,69 @@ function renderKpis() {
   const P = res.params, j = Math.max(0, Math.min(res.eqSeries.length - 1, k(cur)));
   const eq = res.eqSeries.length ? res.eqSeries[j] : res.startEqUsd;
   const m = mxnOf(res, eq), d = m - P.capitalMxn;
-  $("kSaldo").textContent = mxn(m);
-  $("kSaldoSub").textContent = "En Phantom: " + usd(eq) + ". Sin reglas de saldo: " + mxn(resNo.eqSeries.length ? mxnOf(resNo, resNo.eqSeries[j]) : m);
-  const pe = $("kPnl"); pe.textContent = sgn(d, nf2.format) + " MXN"; pe.className = "mid num " + (d >= 0 ? "up" : "down");
-  $("kPnlSub").textContent = pct(d / P.capitalMxn * 100) + " " + (mode === "live" ? "desde que abriste el modo en vivo" : "en la repetición");
+  const big = $("kSaldo"); big.textContent = nf2.format(m); big.appendChild(el("small", null, "MXN"));
+  big.className = "big " + (d >= 0 ? "up" : "down");
+  $("kAt").textContent = "· " + clockOf(cur) + " h";
+  $("kNoRules").textContent = mxn(resNo.eqSeries.length ? mxnOf(resNo, resNo.eqSeries[j]) : m);
+  $("kSaldoSub").textContent = "En Phantom: " + usd(eq) + ".";
+  const pe = $("kPnl"); pe.textContent = (d >= 0 ? "▲ " : "▼ ") + sgn(d, nf2.format) + " MXN"; pe.className = "pnl " + (d >= 0 ? "up" : "down");
+  pe.appendChild(el("small", null, pct(d / P.capitalMxn * 100)));
+  $("kPnlBox").className = "pnlbox " + (d >= 0 ? "up" : "down");
+  $("kPnlSub").textContent = mode === "live" ? "Desde que abriste el modo en vivo" : "En la repetición, hasta las " + clockOf(cur) + " h";
   const rampMxn = res.exitNoTrade.mxn - P.capitalMxn, tradeMxn = m - res.exitNoTrade.mxn;
   const nOpen = snap() ? snap().open.length : 0;
   $("kPnlWhy").textContent = "Entrar y salir de Bitso: " + sgn(rampMxn, nf2.format) + ". Operaciones: " + sgn(tradeMxn, nf2.format) +
     (nOpen ? " (incluye " + nOpen + (nOpen === 1 ? " posición abierta, valuada" : " posiciones abiertas, valuadas") + " como si vendieras ahora)" : "");
   $("kCap").textContent = mxn(P.capitalMxn);
-  $("kCapSub").textContent = "Solo entrar y salir: " + mxn(res.exitNoTrade.mxn);
+  $("kCapSub").textContent = "Solo entrar y salir de Bitso, sin operar: " + mxn(res.exitNoTrade.mxn) + ".";
   const tr = res.trades.filter(t => t.iOut <= cur), w = tr.filter(t => t.pnlUsd > 0).length, l = tr.length - w;
   const C = 2 * Math.PI * 25, rate = tr.length ? w / tr.length : 0;
   $("donut").setAttribute("stroke-dasharray", (C * rate).toFixed(2) + " " + C.toFixed(2));
   $("donutTxt").textContent = tr.length ? Math.round(rate * 100) + "%" : "–";
   $("cW").textContent = w; $("cL").textContent = l;
+  const sn = snap(), cc = sn ? sn.counts : null, nOpen2 = sn ? sn.open.length : 0;
+  $("wrTxt").textContent = tr.length + (tr.length === 1 ? " cerrada" : " cerradas") + " · " + nOpen2 + (nOpen2 === 1 ? " abierta" : " abiertas");
+  $("kScan").textContent = cc ? nf0.format(cc.scout) : "–";
+  $("kPass").textContent = cc ? nf0.format(cc.filterPass) + " / " + nf0.format(cc.filter) : "–";
+  $("kClosed").textContent = nf0.format(tr.length);
+  $("kOpen").textContent = nf0.format(nOpen2);
   const f = snap() ? snap().fees : { phantomUsd: 0, protoUsd: 0, networkUsd: 0, slipUsd: 0 };
-  $("cFee").textContent = nf2.format((f.phantomUsd + f.protoUsd + f.networkUsd) * P.usdMxn) + " MXN";
-  $("cSlip").textContent = nf2.format(f.slipUsd * P.usdMxn) + " MXN";
+  $("cFee").textContent = nf2.format((f.phantomUsd + f.protoUsd + f.networkUsd) * P.usdMxn);
+  $("cSlip").textContent = nf2.format(f.slipUsd * P.usdMxn);
   const note = $("ruleNote");
   if (res.halted && res.halted.i <= cur) note.textContent = "Regla activada a las " + clockOf(res.halted.i) + ": " + res.halted.reason;
-  else if (mode === "replay" && !res.halted) note.textContent = "Línea de color con reglas de saldo, gris sin ellas. En esta repetición ninguna regla se activó; baja la meta a 2% en Reglas para verla actuar.";
-  else note.textContent = "Línea de color con reglas de saldo, gris sin ellas. Puntos verdes y rojos: ventas con ganancia o pérdida.";
+  else if (mode === "replay" && !res.halted) note.textContent = "Línea clara con reglas de saldo, gris sin ellas. En esta repetición ninguna regla se activó; baja la meta a 2% en Reglas para verla actuar.";
+  else note.textContent = "Línea clara con reglas de saldo, gris sin ellas. Cada punto es una venta, con ganancia o con pérdida.";
 }
 function renderAgents() {
   const box = $("agents"); box.textContent = "";
   const s = snap(), c = s ? s.counts : { scout: 0, filter: 0, filterPass: 0, analyst: 0, executor: 0, risk: 0, logger: 0 };
-  const lastMsg = {};
-  for (const e of res.log) if (e.i <= cur) lastMsg[e.agent] = e.msg;
+  const lastMsg = {}; let lastI = -1;
+  for (const e of res.log) if (e.i <= cur) { lastMsg[e.agent] = e.msg; lastI = e.i; }
+  $("agLast").textContent = lastI >= 0 ? clockOf(lastI) + " h" : "–";
   const val = { scout: c.scout, filter: c.filterPass, analyst: c.analyst, executor: c.executor, risk: c.risk, logger: c.logger };
   AGENTS.forEach(a => {
     const card = el("div", "agent"); card.style.setProperty("--c", a.c);
-    const h = el("div", "h"); h.appendChild(el("span", "nm", a.name)); h.appendChild(el("span", "ct num", nf0.format(val[a.k])));
-    card.appendChild(h);
-    card.appendChild(el("div", "ds", (a.k === "filter" ? "de " + nf0.format(c.filter) + " revisiones. " : a.unit + ". ") + (lastMsg[a.k] ? (lastMsg[a.k].length > 90 ? lastMsg[a.k].slice(0, 89).trimEnd() + "…" : lastMsg[a.k]) : "Esperando.")));
+    card.appendChild(el("div", "nm", a.name));
+    const ct = el("div", "ct", nf0.format(val[a.k]));
+    ct.appendChild(el("span", "un", a.k === "filter" ? " de " + nf0.format(c.filter) : " " + a.unit));
+    card.appendChild(ct);
+    card.appendChild(el("div", "ds", lastMsg[a.k] ? (lastMsg[a.k].length > 90 ? lastMsg[a.k].slice(0, 89).trimEnd() + "…" : lastMsg[a.k]) : "Esperando."));
     box.appendChild(card);
   });
 }
 function renderPriceInfo() {
   const T = toks[selTok];
-  if (!T) { $("tokInfo").textContent = ""; return; }
+  if (!T) { $("tokInfo").textContent = ""; renderScaleNote(); return; }
   const n = res.fills.filter(f => f.sym === T.meta.sym && f.i <= cur).length;
   $("tokInfo").textContent = T.meta.name ? T.meta.name.slice(0, 24) + ", " + n + " órdenes" : n + " órdenes";
+  renderScaleNote();
 }
 function renderLog() {
   const box = $("log"); box.textContent = "";
   const q = query.trim().toLowerCase();
   const rows = res.log.filter(e => e.i <= cur && (agentFilter === "all" || e.agent === agentFilter) && (!q || e.msg.toLowerCase().includes(q)));
+  $("logCount").textContent = nf0.format(rows.length) + (rows.length === 1 ? " línea" : " líneas");
   const shown = rows.slice(-250).reverse();
   if (!shown.length) { box.appendChild(el("li", "empty", q || agentFilter !== "all" ? "Ninguna entrada coincide. Prueba con otro agente o borra la búsqueda." : "La bitácora se llena en cuanto los agentes empiezan a revisar pools.")); return; }
   const frag = document.createDocumentFragment();
@@ -985,24 +1201,38 @@ function renderRamp() {
   add(o1, "Bitso cobra " + P.bitsoTakerPct + "%:", "−" + mxn(O.feeMxn));
   add(o1, "SPEI a tu banco, sin costo:", mxn(O.mxn));
 }
+const hhmmss = ms => new Date(ms - 6 * 3600000).toISOString().slice(11, 19);
 function renderStatus() {
   $("clock").textContent = clockOf(cur) + " h";
-  const pill = $("modePill");
-  pill.className = "pill" + (mode === "live" ? " live" : "");
   $("modeTxt").textContent = mode === "live" ? "En vivo" : "Repetición";
-  const sl = $("statusLine"); sl.textContent = "";
-  if (mode === "replay") {
-    sl.appendChild(document.createTextNode("Precios reales del 13 dic 2026. De 6:08 a 7:08 solo se mide el volumen; los agentes operan de 7:08 a 9:08 (hora UTC−6). Viendo "));
-    sl.appendChild(el("b", null, clockOf(cur)));
-    sl.appendChild(document.createTextNode(". Dinero ficticio."));
-  } else {
-    const st = live ? live.status() : null;
-    sl.appendChild(document.createTextNode("En vivo desde GeckoTerminal. Última lectura "));
-    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk - 6 * 3600000).toISOString().slice(11, 19) + " h (hora UTC−6)" : "–"));
-    sl.appendChild(document.createTextNode(". Se actualiza cada minuto mientras la página esté abierta. Dinero ficticio."));
-  }
+  $("span").textContent = clockOf(DATA.replayStart) + " → " + clockOf(lastIdx()) + " h";
+  $("spanSrc").textContent = (mode === "live" ? "en vivo" : "13 dic 2026") + " · UTC−6 · velas de 1 min · GeckoTerminal";
+  renderFresh();
   $("replayBox").hidden = mode === "live";
   $("foot").textContent = "Simulación educativa, no es asesoría financiera. Comisiones y tipo de cambio leídos el 13 de diciembre de 2026.";
+}
+// Línea de estado: en vivo dice cuándo fue la última lectura y cuándo llega la siguiente
+function renderFresh() {
+  const sl = $("statusLine"), pill = $("modePill"); sl.textContent = "";
+  if (mode === "replay") {
+    pill.className = "pill";
+    sl.appendChild(document.createTextNode("Precios reales · los agentes operan de 7:08 a 9:08 h · viendo "));
+    sl.appendChild(el("b", null, clockOf(cur) + " h"));
+    sl.appendChild(document.createTextNode(" · dinero ficticio"));
+    return;
+  }
+  const st = live ? live.status() : null, now = Date.now();
+  const age = st && st.lastOk ? Math.max(0, Math.round((now - st.lastOk) / 1000)) : null;
+  const stale = age !== null && age > 150;
+  pill.className = "pill live" + (stale ? " old" : "");
+  sl.appendChild(document.createTextNode("Última lectura "));
+  sl.appendChild(el("b", null, st && st.lastOk ? hhmmss(st.lastOk) + " h" : "–"));
+  if (age !== null) sl.appendChild(el("span", stale ? "old" : null, " (hace " + (age < 120 ? age + " s" : Math.floor(age / 60) + " min") + ")"));
+  sl.appendChild(document.createTextNode(" · "));
+  if (liveBusy) sl.appendChild(document.createTextNode("leyendo ahora"));
+  else if (st && st.backoffUntil > now) sl.appendChild(document.createTextNode("pausa por límite, reintento en " + Math.ceil((st.backoffUntil - now) / 1000) + " s"));
+  else if (liveNextAt) sl.appendChild(document.createTextNode("siguiente en " + Math.max(0, Math.ceil((liveNextAt - now) / 1000)) + " s"));
+  sl.appendChild(document.createTextNode(" · UTC−6 · dinero ficticio"));
 }
 
 /* ---------- Repetición ---------- */
@@ -1031,6 +1261,8 @@ function setMode(m) {
   $("mLive").setAttribute("aria-pressed", String(m === "live"));
   if (m === "replay") {
     if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+    if (freshTimer) { clearInterval(freshTimer); freshTimer = null; }
+    liveNextAt = 0;
     liveWarn(""); setState("ready");
     DATA = REPLAY; recompute(); priceChart.reset(); eqChart.reset(); startPlay(true);
   } else {
@@ -1039,6 +1271,7 @@ function setMode(m) {
     setState("loading");
     liveWarn("Conectando con GeckoTerminal. La primera lectura tarda cerca de un minuto, porque la página pide pocos datos para no pasar el límite gratuito.");
     renderStatus();
+    if (!freshTimer) freshTimer = setInterval(renderFresh, 5000);
     liveTick(true);
   }
 }
@@ -1048,7 +1281,7 @@ function openPools() {
 }
 function liveTick(first) {
   if (mode !== "live" || liveBusy) return;
-  liveBusy = true;
+  liveBusy = true; liveNextAt = 0; renderFresh();
   live.tick(res && DATA !== REPLAY ? openPools() : []).then(r => {
     const d = live.build();
     if (d && mode === "live") {
@@ -1072,11 +1305,25 @@ function liveTick(first) {
   }).finally(() => {
     liveBusy = false;
     if (mode === "live") {
+      if (liveTimer) clearTimeout(liveTimer);
       const ms = 60000 - (Date.now() % 60000) + 4000;
+      liveNextAt = Date.now() + ms;
       liveTimer = setTimeout(() => liveTick(false), ms);
+      renderFresh();
     }
   });
 }
+// iPhone y Brave pausan los temporizadores con la pantalla bloqueada o en otra pestaña.
+// Al volver, si la última lectura tiene más de 70 s, se lee de inmediato.
+function wake() {
+  if (mode !== "live" || liveBusy || document.visibilityState === "hidden") return;
+  const st = live && live.status();
+  if (st && st.lastOk && Date.now() - st.lastOk < 70000) { renderFresh(); return; }
+  if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+  liveTick(false);
+}
+if (document.addEventListener) document.addEventListener("visibilitychange", wake);
+if (window.addEventListener) { window.addEventListener("pageshow", wake); window.addEventListener("online", wake); }
 $("mReplay").addEventListener("click", () => { if (mode !== "replay") setMode("replay"); });
 $("mLive").addEventListener("click", () => { if (mode !== "live") setMode("live"); });
 
@@ -1085,7 +1332,20 @@ $("q").addEventListener("input", e => { query = e.target.value.slice(0, 60); ren
 document.querySelectorAll("[data-win]").forEach(b => b.addEventListener("click", () => {
   const w = Number(b.dataset.win);
   document.querySelectorAll("[data-win]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
-  if (!w) eqChart.reset(); else eqChart.setWindow(Math.max(DATA.replayStart, cur - w + 1), cur);
+  if (!w) { eqChart.reset(); priceChart.reset(); }
+  else { eqChart.setWindow(Math.max(DATA.replayStart, cur - w + 1), cur); priceChart.setWindow(Math.max(0, cur - w + 1), cur); }
+}));
+$("lastBtn").addEventListener("click", () => {
+  stopPlay(); cur = lastIdx(); $("cursor").value = String(cur); renderAll();
+  [eqChart, priceChart].forEach(c => { const span = c.state.x1 - c.state.x0; c.setWindow(Math.max(0, cur - Math.round(span) + 1), cur); });
+});
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+  const t = $(b.dataset.go); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}));
+[["styleSel", "v"], ["palSel", "c"], ["scaleSel", "e"]].forEach(([id, key]) => $(id).addEventListener("change", e => {
+  const v = String(e.target.value);
+  if (!PREF_OK[key].includes(v)) return;
+  prefs[key] = v; savePrefs(); applyLook(); priceChart.state.sel = -1; renderAll();
 }));
 $("pzIn").addEventListener("click", () => priceChart.zoom(0.7));
 $("pzOut").addEventListener("click", () => priceChart.zoom(1 / 0.7));
@@ -1152,17 +1412,12 @@ $("amtIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.prevent
 $("amtIn").addEventListener("input", () => { $("amtBox").classList.remove("bad"); $("amtIn").removeAttribute("aria-invalid"); });
 
 /* ---------- Tema ---------- */
-const THEMES = [["", "automático"], ["light", "claro"], ["dark", "oscuro"]];
-let themeIx = 0;
 $("themeBtn").addEventListener("click", () => {
-  themeIx = (themeIx + 1) % THEMES.length;
-  const [t, name] = THEMES[themeIx];
-  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  $("themeBtn").textContent = "Tema: " + name;
-  renderAll();
+  prefs.t = prefs.t === "light" ? "dark" : "light";
+  savePrefs(); applyLook(); renderAll();
 });
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!themeIx) renderAll(); });
 
+readPrefs(); applyLook();
 buildControls(); buildChips(); showAmount();
 recompute();
 priceChart.reset(); eqChart.reset();
