@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Screenshots in `docs/` updated to the new design, one in the light theme and one in the dark theme.
 
 ### Fixed
+- Live mode no longer reports its own per-minute cap as a GeckoTerminal rate limit. Only real rate-limit responses produce a warning.
 - The time of the last live reading is shown in 24-hour format, which avoids a doubled period after "p.m.".
 - Live mode exceeded GeckoTerminal's keyless limit (about 5 calls per minute per IP, per the [CoinGecko documentation](https://docs.coingecko.com/docs/keyless-public-api)). It now makes at most 4 calls per minute, at least 12 seconds apart, refreshes the trending list every 5 minutes, follows at most 3 pools and backs off exponentially from 1 to 5 minutes after a rate-limit response.
 

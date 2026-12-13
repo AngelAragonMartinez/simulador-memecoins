@@ -183,7 +183,11 @@ var Live = (function () {
             if (opts.now() < backoffUntil) return;
             return get("/networks/solana/pools/" + a + "/ohlcv/minute?aggregate=1&limit=60&currency=usd")
               .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); })
-              .catch(function (e) { failed++; if (failed === 1) notes.push("Faltan velas de algún pool: " + why(e) + "."); });
+              .catch(function (e) {
+                // "limite" es el tope propio de la página: no es un error, se lee en el siguiente minuto.
+                if (e && e.message === "limite") return;
+                failed++; if (failed === 1) notes.push("Faltan velas de algún pool: " + why(e) + ".");
+              });
           });
         }, Promise.resolve());
       }).then(function () {

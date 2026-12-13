@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IfNn3c4uVAroNevdNDufNjafH7qoZ3quyWfdd9kWNJc='; style-src 'sha256-+LuOcUdkuxsWO1rNVN0M3QfeePzJKHoUFnv9kg/OtMQ='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MuY6IzCv92ump93ko16I1uJ3My90psNtRPVLhPP8Gxc='; style-src 'sha256-+LuOcUdkuxsWO1rNVN0M3QfeePzJKHoUFnv9kg/OtMQ='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de memecoins en Solana</title>
 <meta name="referrer" content="no-referrer">
@@ -1079,7 +1079,11 @@ var Live = (function () {
             if (opts.now() < backoffUntil) return;
             return get("/networks/solana/pools/" + a + "/ohlcv/minute?aggregate=1&limit=60&currency=usd")
               .then(function (j) { mergeOhlcv(pools[a], j, lastComplete); })
-              .catch(function (e) { failed++; if (failed === 1) notes.push("Faltan velas de algún pool: " + why(e) + "."); });
+              .catch(function (e) {
+                // "limite" es el tope propio de la página: no es un error, se lee en el siguiente minuto.
+                if (e && e.message === "limite") return;
+                failed++; if (failed === 1) notes.push("Faltan velas de algún pool: " + why(e) + ".");
+              });
           });
         }, Promise.resolve());
       }).then(function () {
