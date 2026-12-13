@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QAMz92VdIzJv1UcpU+LPuG4muSDAxk1OIWb5BS2aXWM='; style-src 'sha256-ZL9+e/lLvBzmlS8DCNesB6s5w3lO4ylGuwMprhJQfLg='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HGu0/kMyf3QI7TkX3osC0iDSnFmfwOn4MMMtgXWKOhw='; style-src 'sha256-ZL9+e/lLvBzmlS8DCNesB6s5w3lO4ylGuwMprhJQfLg='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de memecoins en Solana</title>
 <meta name="referrer" content="no-referrer">
@@ -989,6 +989,7 @@ var Live = (function () {
   var BACKOFF_MIN_MS = 60000;   // tras un 429 o un bloqueo: 1, 2, 4 y hasta 5 min
   var BACKOFF_MAX_MS = 300000;
   var WATCH = 3;
+  var FETCH_TIMEOUT_MS = 20000;
 
   function addrOf(id) {
     if (typeof id !== "string") return null;
@@ -1025,11 +1026,16 @@ var Live = (function () {
       calls.push(t);
       var wait = Math.max(0, lastCall + MIN_GAP_MS - t);
       lastCall = t + wait;
+      var timer = null;
+      function done() { if (timer) { clearTimeout(timer); timer = null; } }
       return sleep(wait).then(function () {
         if (opts.now() < backoffUntil) throw new Error("espera");
+        // Si GeckoTerminal no contesta en 20 s, la lectura se cancela para no dejar la página esperando.
+        var ctl = typeof AbortController === "function" ? new AbortController() : null;
+        timer = ctl ? setTimeout(function () { ctl.abort(); }, FETCH_TIMEOUT_MS) : null;
         return opts.fetch(API + path, {
           method: "GET", credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store",
-          headers: { Accept: "application/json" }
+          headers: { Accept: "application/json" }, signal: ctl ? ctl.signal : undefined
         }).catch(function () {
           // El navegador no deja ver la respuesta (por ejemplo un 429 sin permiso CORS)
           // o no hay internet. Se trata como límite: pausa y luego se reintenta.
@@ -1042,8 +1048,13 @@ var Live = (function () {
         backoffMs = BACKOFF_MIN_MS;
         return r.text();
       }).then(function (text) {
+        done();
         if (text.length > 3000000) throw new Error("respuesta demasiado grande");
         return JSON.parse(text);
+      }, function (e) {
+        done();
+        if (e && e.name === "AbortError") throw new Error("sin respuesta en 20 s");
+        throw e;
       });
     }
 
@@ -1660,7 +1671,7 @@ function renderAgents() {
     const card = el("div", "agent"); card.style.setProperty("--c", a.c);
     const h = el("div", "h"); h.appendChild(el("span", "nm", a.name)); h.appendChild(el("span", "ct num", nf0.format(val[a.k])));
     card.appendChild(h);
-    card.appendChild(el("div", "ds", (a.k === "filter" ? "de " + nf0.format(c.filter) + " revisiones. " : a.unit + ". ") + (lastMsg[a.k] ? lastMsg[a.k].slice(0, 90) : "Esperando.")));
+    card.appendChild(el("div", "ds", (a.k === "filter" ? "de " + nf0.format(c.filter) + " revisiones. " : a.unit + ". ") + (lastMsg[a.k] ? (lastMsg[a.k].length > 90 ? lastMsg[a.k].slice(0, 89).trimEnd() + "…" : lastMsg[a.k]) : "Esperando.")));
     box.appendChild(card);
   });
 }
@@ -1746,7 +1757,7 @@ function renderStatus() {
   } else {
     const st = live ? live.status() : null;
     sl.appendChild(document.createTextNode("En vivo desde GeckoTerminal. Última lectura "));
-    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " h" : "–"));
+    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk - 6 * 3600000).toISOString().slice(11, 19) + " h (hora UTC−6)" : "–"));
     sl.appendChild(document.createTextNode(". Se actualiza cada minuto mientras la página esté abierta. Dinero ficticio."));
   }
   $("replayBox").hidden = mode === "live";
@@ -1785,7 +1796,7 @@ function setMode(m) {
     stopPlay();
     if (!live) live = Live.create({ fetch: (u, o) => window.fetch(u, o), now: () => Date.now() });
     setState("loading");
-    liveWarn("Conectando con GeckoTerminal…");
+    liveWarn("Conectando con GeckoTerminal. La primera lectura tarda cerca de un minuto, porque la página pide pocos datos para no pasar el límite gratuito.");
     renderStatus();
     liveTick(true);
   }

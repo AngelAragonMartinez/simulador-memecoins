@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - The replay controls were still visible in live mode, because a layout rule overrode the hidden state. Hidden elements now stay hidden.
 - The status line and the mode indicator switch to live mode as soon as it starts, not after the first reading.
+- A request to GeckoTerminal that gets no answer is cancelled after 20 seconds and retried later, so live mode cannot stay stuck waiting.
+- The time of the last live reading uses the same UTC−6 clock as the log.
+- Long agent messages end with an ellipsis instead of being cut mid-word.
 
 ### Changed
 - The mode indicator is shown only in live mode, where it signals that readings are running. In replay mode the mode buttons already show the state.
@@ -20,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Calmer dark theme with near-black surfaces, thin borders and a faint glow at the top of the page. The light theme uses the same structure.
 - Every control has hover, focus, pressed, active and disabled styles. Motion is limited to transform and opacity and is turned off when the system asks for reduced motion.
 - Texts no longer join items with middle dots; they use full sentences or commas.
+- The connecting message explains that the first live reading takes about a minute.
 - Screenshots in `docs/` updated.
 
 ## [1.2.0] - 2026-12-13

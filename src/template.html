@@ -912,7 +912,7 @@ function renderAgents() {
     const card = el("div", "agent"); card.style.setProperty("--c", a.c);
     const h = el("div", "h"); h.appendChild(el("span", "nm", a.name)); h.appendChild(el("span", "ct num", nf0.format(val[a.k])));
     card.appendChild(h);
-    card.appendChild(el("div", "ds", (a.k === "filter" ? "de " + nf0.format(c.filter) + " revisiones. " : a.unit + ". ") + (lastMsg[a.k] ? lastMsg[a.k].slice(0, 90) : "Esperando.")));
+    card.appendChild(el("div", "ds", (a.k === "filter" ? "de " + nf0.format(c.filter) + " revisiones. " : a.unit + ". ") + (lastMsg[a.k] ? (lastMsg[a.k].length > 90 ? lastMsg[a.k].slice(0, 89).trimEnd() + "…" : lastMsg[a.k]) : "Esperando.")));
     box.appendChild(card);
   });
 }
@@ -998,7 +998,7 @@ function renderStatus() {
   } else {
     const st = live ? live.status() : null;
     sl.appendChild(document.createTextNode("En vivo desde GeckoTerminal. Última lectura "));
-    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " h" : "–"));
+    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk - 6 * 3600000).toISOString().slice(11, 19) + " h (hora UTC−6)" : "–"));
     sl.appendChild(document.createTextNode(". Se actualiza cada minuto mientras la página esté abierta. Dinero ficticio."));
   }
   $("replayBox").hidden = mode === "live";
@@ -1037,7 +1037,7 @@ function setMode(m) {
     stopPlay();
     if (!live) live = Live.create({ fetch: (u, o) => window.fetch(u, o), now: () => Date.now() });
     setState("loading");
-    liveWarn("Conectando con GeckoTerminal…");
+    liveWarn("Conectando con GeckoTerminal. La primera lectura tarda cerca de un minuto, porque la página pide pocos datos para no pasar el límite gratuito.");
     renderStatus();
     liveTick(true);
   }

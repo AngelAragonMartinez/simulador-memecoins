@@ -13,6 +13,7 @@ var Live = (function () {
   var BACKOFF_MIN_MS = 60000;   // tras un 429 o un bloqueo: 1, 2, 4 y hasta 5 min
   var BACKOFF_MAX_MS = 300000;
   var WATCH = 3;
+  var FETCH_TIMEOUT_MS = 20000;
 
   function addrOf(id) {
     if (typeof id !== "string") return null;
@@ -49,11 +50,16 @@ var Live = (function () {
       calls.push(t);
       var wait = Math.max(0, lastCall + MIN_GAP_MS - t);
       lastCall = t + wait;
+      var timer = null;
+      function done() { if (timer) { clearTimeout(timer); timer = null; } }
       return sleep(wait).then(function () {
         if (opts.now() < backoffUntil) throw new Error("espera");
+        // Si GeckoTerminal no contesta en 20 s, la lectura se cancela para no dejar la página esperando.
+        var ctl = typeof AbortController === "function" ? new AbortController() : null;
+        timer = ctl ? setTimeout(function () { ctl.abort(); }, FETCH_TIMEOUT_MS) : null;
         return opts.fetch(API + path, {
           method: "GET", credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store",
-          headers: { Accept: "application/json" }
+          headers: { Accept: "application/json" }, signal: ctl ? ctl.signal : undefined
         }).catch(function () {
           // El navegador no deja ver la respuesta (por ejemplo un 429 sin permiso CORS)
           // o no hay internet. Se trata como límite: pausa y luego se reintenta.
@@ -66,8 +72,13 @@ var Live = (function () {
         backoffMs = BACKOFF_MIN_MS;
         return r.text();
       }).then(function (text) {
+        done();
         if (text.length > 3000000) throw new Error("respuesta demasiado grande");
         return JSON.parse(text);
+      }, function (e) {
+        done();
+        if (e && e.name === "AbortError") throw new Error("sin respuesta en 20 s");
+        throw e;
       });
     }
 
