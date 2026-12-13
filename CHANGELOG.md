@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.2] - 2026-12-13
+
+### Fixed
+- At 320 and 360 px, the tables (pools, closed trades and tested variants) fit without sideways scrolling: smaller text and padding, and the variant headers can use two lines.
+- Times, agent units ("pools vistos"), open positions ("BRUME +4.1%") and signed dollar amounts in the log ("−$0.64") no longer split across two lines.
+
 ## [1.4.1] - 2026-12-13
 
 ### Fixed

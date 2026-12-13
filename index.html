@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k6Lb+hbUCVz80FnBLEtGohjbTl9VuBZq4J94QN3Ug6w='; style-src 'sha256-xlfUi2YjLFYsCzMgdtLao8CIgVlJOFF8ExQpKrqXm7M='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iraGu3eKjBeyUBAgl2Vp8ZewHwPqooOQCoTOwf9DTEg='; style-src 'sha256-3sjosX1L3CC7aTJzNaSExoe3rMLdtwPSIYuPeKbvulU='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de memecoins en Solana</title>
 <meta name="referrer" content="no-referrer">
@@ -58,7 +58,7 @@ li { margin-bottom: var(--s-2); }
 
 /* Etiqueta chica en mayúsculas, monoespaciada */
 .lbl { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
-.lbl b { color: var(--ink2); font-weight: 500; }
+.lbl b { color: var(--ink2); font-weight: 500; white-space: nowrap; }
 .sub { font-size: var(--fs-sm); color: var(--muted); margin-top: var(--s-1); }
 .hint { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--s-2); }
 
@@ -207,7 +207,7 @@ button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
 .agent .nm { font-size: var(--fs-sm); font-weight: 600; display: inline-flex; align-items: center; gap: 7px; letter-spacing: -0.01em; }
 .agent .nm::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
 .agent .ct { font-size: var(--fs-lg); font-weight: 600; margin-top: 2px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.agent .un { color: var(--muted); font-size: var(--fs-xs); }
+.agent .un { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
 .agent .ds { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--s-1); overflow-wrap: anywhere; line-height: 1.45; }
 @media (min-width: 900px) {
   .agents { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-4); }
@@ -304,10 +304,17 @@ legend { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); margin-bo
 .check input { width: 20px; height: 20px; accent-color: var(--focus); flex: none; }
 .foot { color: var(--muted); font-size: var(--fs-xs); margin: var(--s-12) 0 var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); }
 /* Teléfono: etiquetas y tablas más compactas para que quepan sin cortarse */
+#openPos { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .lbl, .pill, .tag { letter-spacing: .03em; }
   th { letter-spacing: .02em; }
   th, td { padding: var(--s-2) 6px; }
+}
+@media (max-width: 360px) {
+  table { font-size: var(--fs-xs); }
+  th, td { padding: 6px 4px; }
+  td .tag { margin-left: 0; padding: 1px 5px; }
+  th.wr { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -490,7 +497,7 @@ legend { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); margin-bo
       <p class="sub">Phantom y los pools cobran en cada compra y en cada venta. Con 22 operaciones de unos 5 dólares, eso pesa más que lo que ganó la técnica.</p>
       <h3>Variantes probadas con los mismos datos</h3>
       <p class="sub">Muestra: las 3 horas del panel, 4 monedas. Prueba: las 5 horas anteriores de BEAT y JOB (de 1:09 a 6:08 de la mañana, hora UTC−6), que el bot nunca vio al ajustar. BEAT cayó 36% en ese tramo.</p>
-      <div class="scroll"><table><thead><tr><th>Variante</th><th class="r">Muestra 3 h</th><th class="r">Prueba 5 h</th></tr></thead><tbody id="lsVars"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Variante</th><th class="r wr">Muestra 3&nbsp;h</th><th class="r wr">Prueba 5&nbsp;h</th></tr></thead><tbody id="lsVars"></tbody></table></div>
       <p class="sub">Verde: queda arriba de no operar. Rojo: queda abajo. Entre paréntesis, el número de operaciones.</p>
       <p id="lsCost"></p>
       <h3>Lo que tiene lógica general</h3>
@@ -1073,7 +1080,8 @@ var Engine = (function () {
   function fmtUsd0(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
   function fmtUsd2(v) { return "$" + v.toFixed(2); }
   function signPct(v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%"; }
-  function signUsd(v) { return (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toFixed(2); }
+  // \u2060 (unión de palabras) evita que el renglón se parta entre el signo y "$" en pantallas angostas.
+  function signUsd(v) { return (v >= 0 ? "+" : "−") + "\u2060$" + Math.abs(v).toFixed(2); }
 
   return { run: run, prepare: prepare, roundTripPct: roundTripPct, onRamp: onRamp, offRamp: offRamp, pumpFeePct: pumpFeePct, cleanParams: cleanParams, TIERS: TIERS };
 })();
@@ -1926,7 +1934,7 @@ function renderPriceInfo() {
 function renderLog() {
   const box = $("log"); box.textContent = "";
   const q = query.trim().toLowerCase();
-  const rows = res.log.filter(e => e.i <= cur && (agentFilter === "all" || e.agent === agentFilter) && (!q || e.msg.toLowerCase().includes(q)));
+  const rows = res.log.filter(e => e.i <= cur && (agentFilter === "all" || e.agent === agentFilter) && (!q || e.msg.replace(/\u2060/g, "").toLowerCase().includes(q)));
   $("logCount").textContent = nf0.format(rows.length) + (rows.length === 1 ? " línea" : " líneas");
   const shown = rows.slice(-250).reverse();
   if (!shown.length) { box.appendChild(el("li", "empty", q || agentFilter !== "all" ? "Ninguna entrada coincide. Prueba con otro agente o borra la búsqueda." : "La bitácora se llena en cuanto los agentes empiezan a revisar pools.")); return; }
@@ -1943,7 +1951,7 @@ function renderLog() {
 function renderSide() {
   const s = snap(), open = s ? s.open : [];
   $("openPos").textContent = open.length
-    ? open.map(o => o.sym + " " + sgn((o.now / o.entry - 1) * 100, v => v.toFixed(1)) + "%" + (o.trailOn ? " (trailing)" : "")).join(", ")
+    ? open.map(o => o.sym + "\u00a0" + sgn((o.now / o.entry - 1) * 100, v => v.toFixed(1)) + "%" + (o.trailOn ? "\u00a0(trailing)" : "")).join(", ")
     : (res.halted && res.halted.i <= cur ? "Ninguna: la regla de saldo vendió todo." : "Ninguna en este minuto.");
   const tb = $("tokBody"); tb.textContent = "";
   const P = res.params;

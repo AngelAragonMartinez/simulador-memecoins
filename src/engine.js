@@ -493,7 +493,8 @@ var Engine = (function () {
   function fmtUsd0(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
   function fmtUsd2(v) { return "$" + v.toFixed(2); }
   function signPct(v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%"; }
-  function signUsd(v) { return (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toFixed(2); }
+  // \u2060 (unión de palabras) evita que el renglón se parta entre el signo y "$" en pantallas angostas.
+  function signUsd(v) { return (v >= 0 ? "+" : "−") + "\u2060$" + Math.abs(v).toFixed(2); }
 
   return { run: run, prepare: prepare, roundTripPct: roundTripPct, onRamp: onRamp, offRamp: offRamp, pumpFeePct: pumpFeePct, cleanParams: cleanParams, TIERS: TIERS };
 })();
