@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Redesigned interface: rounded cards, more spacing, a readable sans-serif typeface and softer colors. Mobile-first layout preserved.
 - README, SECURITY.md and this changelog rewritten in English. Documentation uses a generic example amount and contains no personal details.
+- Screenshots in `docs/` updated to the new design, one in the light theme and one in the dark theme.
 
 ### Fixed
 - Live mode exceeded GeckoTerminal's keyless limit (about 5 calls per minute per IP, per the [CoinGecko documentation](https://docs.coingecko.com/docs/keyless-public-api)). It now makes at most 4 calls per minute, at least 12 seconds apart, refreshes the trending list every 5 minutes, follows at most 3 pools and backs off exponentially from 1 to 5 minutes after a rate-limit response.

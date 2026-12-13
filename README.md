@@ -8,8 +8,8 @@ A browser-based simulator that measures what a rule-based memecoin trading bot w
 
 <table>
   <tr>
-    <td><img src="docs/captura-panel.png" alt="Dashboard showing the amount field, balance, counters and the six agents" width="320"></td>
-    <td><img src="docs/captura-grafica.png" alt="One-minute candlestick chart with the bot's buys and sells" width="320"></td>
+    <td><img src="docs/captura-panel.png" alt="Dashboard in the light theme, showing the amount field, the balance and the profit and loss breakdown" width="320"></td>
+    <td><img src="docs/captura-grafica.png" alt="Dark theme: one-minute candlestick chart with the bot's buys and sells, and the equity curve" width="320"></td>
   </tr>
   <tr>
     <td align="center"><sub>Amount, balance, counters and the six agents</sub></td>
