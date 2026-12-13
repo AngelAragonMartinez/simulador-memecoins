@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - New layout with a dark theme by default and an optional light theme: a near-black background, a large two-tone headline, thin borders, small uppercase labels, a compact sticky navigation bar and the agents' log in a side column on wide screens. It uses only system fonts and keeps the same Content Security Policy.
 - The capital curve shows the starting amount as a dashed line and marks each sale.
+- The counters sit under the win-rate ring, so their labels no longer overlap on wide screens.
 - Screenshots in `docs/` updated.
 
 ## [1.3.0] - 2026-12-13
