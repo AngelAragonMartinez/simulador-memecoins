@@ -918,7 +918,7 @@ function renderStatus() {
   } else {
     const st = live ? live.status() : null;
     sl.appendChild(document.createTextNode("En vivo desde GeckoTerminal. Última lectura "));
-    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk).toLocaleTimeString("es-MX") : "–"));
+    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " h" : "–"));
     sl.appendChild(document.createTextNode(". Se actualiza cada minuto mientras la página esté abierta. Dinero ficticio."));
   }
   $("replayBox").hidden = mode === "live";

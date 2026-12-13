@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rBebrvvKL5BbuKCdlSrJqza0oepQnokY04OIRs8l3cA='; style-src 'sha256-+LuOcUdkuxsWO1rNVN0M3QfeePzJKHoUFnv9kg/OtMQ='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IfNn3c4uVAroNevdNDufNjafH7qoZ3quyWfdd9kWNJc='; style-src 'sha256-+LuOcUdkuxsWO1rNVN0M3QfeePzJKHoUFnv9kg/OtMQ='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de memecoins en Solana</title>
 <meta name="referrer" content="no-referrer">
@@ -1662,7 +1662,7 @@ function renderStatus() {
   } else {
     const st = live ? live.status() : null;
     sl.appendChild(document.createTextNode("En vivo desde GeckoTerminal. Última lectura "));
-    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk).toLocaleTimeString("es-MX") : "–"));
+    sl.appendChild(el("b", null, st && st.lastOk ? new Date(st.lastOk).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " h" : "–"));
     sl.appendChild(document.createTextNode(". Se actualiza cada minuto mientras la página esté abierta. Dinero ficticio."));
   }
   $("replayBox").hidden = mode === "live";
