@@ -131,4 +131,4 @@ Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-Not yet defined. Until a license is chosen, default copyright applies.
+Released under the [MIT License](LICENSE). You may use, copy and modify the code as long as the copyright notice and the license text are kept.
