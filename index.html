@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DCC54wy2rRfQmliYt64R5ul0zuCvh0ldPxwj4w+ee3c='; style-src 'sha256-uNHCYI6g2UJT8y/+Z40R2M46Xh7TEDgSfhYferpfAWA='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tTqf1nSqhVLSRfKlScQT89M5Fbn1ahru7uHquHVWVso='; style-src 'sha256-4XeC1N20RbVuFz/1T20i/kCVA7PltLtNM4J0QLqtVy0='; connect-src https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de memecoins en Solana</title>
 <meta name="referrer" content="no-referrer">
@@ -85,22 +85,34 @@ button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Barra de navegación fija y translúcida */
 .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border-bottom: 1px solid var(--line); }
-.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 60px; }
+.top .wrap { display: flex; align-items: center; gap: var(--s-3); min-height: 60px; }
 .brand { display: flex; align-items: center; gap: var(--s-2); min-width: 0; font-weight: 600; font-size: var(--fs-base); letter-spacing: -0.015em; white-space: nowrap; }
 .mark { width: 18px; height: 18px; border-radius: 5px; background: linear-gradient(135deg, var(--ink) 0 48%, transparent 48% 52%, var(--muted) 52%); flex: none; }
-.nav { display: flex; align-items: center; gap: var(--s-1); }
+.nav { display: flex; align-items: center; gap: var(--s-1); margin-left: auto; min-width: 0; }
 .nav button { background: transparent; border-color: transparent; color: var(--muted); font-weight: 400; padding: 0 var(--s-2); }
 .nav button:hover { color: var(--ink); }
 .nav .sep { width: 1px; height: 18px; background: var(--line2); margin: 0 var(--s-2); }
 @media (max-width: 860px) { .nav .lnk, .nav .sep { display: none; } }
 .seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--panel); border: 1px solid var(--line2); border-radius: 999px; }
-.seg button { border: 0; background: transparent; color: var(--muted); min-height: 28px; padding: 0 var(--s-3); }
+.seg button { border: 0; background: transparent; color: var(--muted); min-height: 28px; padding: 0 var(--s-3); white-space: nowrap; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--hover); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line2); }
 @media (pointer: coarse) { .seg button { min-height: 38px; } }
-.themebtn { width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; }
+.themebtn { width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; flex: none; background: transparent; border-color: transparent; color: var(--muted); }
+.themebtn:hover:not(:disabled) { color: var(--ink); }
 .themebtn i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 @media (pointer: coarse) { .themebtn { width: 44px; height: 44px; } }
+/* Teléfono: dos filas, título con botón de tema arriba y fuente de precios abajo a todo lo ancho */
+@media (max-width: 600px) {
+  .top { position: static; }
+  .top .wrap { flex-wrap: wrap; row-gap: var(--s-2); min-height: 0; padding-top: var(--s-2); padding-bottom: var(--s-3); }
+  .brand { flex: 1 1 0; }
+  .themebtn { order: 1; flex: none; }
+  .nav { order: 2; flex: 1 1 100%; margin-left: 0; }
+  .nav .seg { flex: 1 1 auto; }
+  .nav .seg button { flex: 1 1 0; }
+}
+@media (max-width: 340px) { .brand .bx { display: none; } }
 
 /* Portada: titular grande en dos tonos */
 .hero { padding: var(--s-12) 0 var(--s-6); }
@@ -113,7 +125,8 @@ button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
 .pill.live i { background: var(--green); animation: pulse 1.6s infinite; }
 .pill.old i { background: var(--amber); animation: none; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-.statusline { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); min-width: 0; overflow-wrap: anywhere; line-height: 1.7; }
+.statusline { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: var(--fs-xs); color: var(--muted); min-width: 0; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.statusline > span { white-space: nowrap; }
 .statusline b { color: var(--ink); font-weight: 500; }
 .statusline .old { color: var(--amber); }
 .warn { border: 1px solid var(--line2); border-left: 2px solid var(--amber); background: var(--panel); border-radius: var(--r-2); padding: var(--s-2) var(--s-3); margin-top: var(--s-4); font-size: var(--fs-sm); color: var(--ink2); max-width: 80ch; }
@@ -296,7 +309,7 @@ legend { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); margin-bo
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><span class="mark" aria-hidden="true"></span>Simulador de memecoins</div>
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Simulador<span class="bx"> de memecoins</span></div>
     <nav class="nav" aria-label="Secciones">
       <button type="button" class="lnk" data-go="panel">Panel</button>
       <button type="button" class="lnk" data-go="graficas">Gráficas</button>
@@ -307,8 +320,8 @@ legend { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); margin-bo
         <button type="button" id="mReplay" aria-pressed="true">Repetición</button>
         <button type="button" id="mLive" aria-pressed="false">En vivo</button>
       </div>
-      <button type="button" class="btn themebtn" id="themeBtn" aria-label="Tema oscuro. Cambiar a claro"><i aria-hidden="true"></i></button>
     </nav>
+    <button type="button" class="btn themebtn" id="themeBtn" aria-label="Tema oscuro. Cambiar a claro"><i aria-hidden="true"></i></button>
   </div>
 </header>
 
@@ -1983,25 +1996,28 @@ function renderStatus() {
 // Línea de estado: en vivo dice cuándo fue la última lectura y cuándo llega la siguiente
 function renderFresh() {
   const sl = $("statusLine"), pill = $("modePill"); sl.textContent = "";
+  // Cada dato va en su propio bloque que no se parte, así en el teléfono solo se baja de línea entre datos
+  const part = (...bits) => { const s = el("span"); bits.forEach(b => s.appendChild(typeof b === "string" ? document.createTextNode(b) : b)); sl.appendChild(s); };
   if (mode === "replay") {
     pill.className = "pill";
-    sl.appendChild(document.createTextNode("Precios reales · los agentes operan de 7:08 a 9:08 h · viendo "));
-    sl.appendChild(el("b", null, clockOf(cur) + " h"));
-    sl.appendChild(document.createTextNode(" · dinero ficticio"));
+    part("Precios reales");
+    part("Agentes de 7:08 a 9:08 h");
+    part("Viendo ", el("b", null, clockOf(cur) + " h"));
+    part("Dinero ficticio");
     return;
   }
   const st = live ? live.status() : null, now = Date.now();
   const age = st && st.lastOk ? Math.max(0, Math.round((now - st.lastOk) / 1000)) : null;
   const stale = age !== null && age > 150;
   pill.className = "pill live" + (stale ? " old" : "");
-  sl.appendChild(document.createTextNode("Última lectura "));
-  sl.appendChild(el("b", null, st && st.lastOk ? hhmmss(st.lastOk) + " h" : "–"));
-  if (age !== null) sl.appendChild(el("span", stale ? "old" : null, " (hace " + (age < 120 ? age + " s" : Math.floor(age / 60) + " min") + ")"));
-  sl.appendChild(document.createTextNode(" · "));
-  if (liveBusy) sl.appendChild(document.createTextNode("leyendo ahora"));
-  else if (st && st.backoffUntil > now) sl.appendChild(document.createTextNode("pausa por límite, reintento en " + Math.ceil((st.backoffUntil - now) / 1000) + " s"));
-  else if (liveNextAt) sl.appendChild(document.createTextNode("siguiente en " + Math.max(0, Math.ceil((liveNextAt - now) / 1000)) + " s"));
-  sl.appendChild(document.createTextNode(" · UTC−6 · dinero ficticio"));
+  const last = el("b", null, st && st.lastOk ? hhmmss(st.lastOk) + " h" : "pendiente");
+  if (age !== null) part("Última lectura ", last, el("span", stale ? "old" : null, " (hace " + (age < 120 ? age + " s" : Math.floor(age / 60) + " min") + ")"));
+  else part("Última lectura ", last);
+  if (liveBusy) part("Leyendo ahora");
+  else if (st && st.backoffUntil > now) part("Pausa por límite, reintento en " + Math.ceil((st.backoffUntil - now) / 1000) + " s");
+  else if (liveNextAt) part("Siguiente en " + Math.max(0, Math.ceil((liveNextAt - now) / 1000)) + " s");
+  part("UTC−6");
+  part("Dinero ficticio");
 }
 
 /* ---------- Repetición ---------- */
