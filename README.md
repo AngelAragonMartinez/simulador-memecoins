@@ -148,6 +148,7 @@ node build/test.js && node build/livetest.js && node build/domtest.js index.html
 | `build/` | Build scripts, processed data and tests |
 | `data/` | Original candles retrieved from GeckoTerminal |
 | `docs/` | Screenshots used in this README |
+| `pruebas/` | `anchos.html`, a static page with no script that shows the simulator at 320, 360, 375, 390 and 430 px wide, in dark and light, to check phone layouts |
 
 Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 

@@ -2,6 +2,19 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.1] - 2026-12-13
+
+### Fixed
+- On phones the top bar no longer covers the title. Below 600 px it uses two rows: the title and the theme button on top, and the Replay and Live switch across the full width underneath. Below 340 px the title shortens to "Simulador".
+- Button labels stay on one line.
+- The status line under the headline uses normal case and breaks only between items, never inside one.
+- Tables, labels and token addresses fit at 320 px without cutting a word or hiding a column.
+- The log search box shows its whole placeholder.
+- The capital curve no longer draws a "capital inicial" label that the line could cover; the legend already names the dashed line.
+
+### Added
+- `pruebas/anchos.html` to review the page at five phone widths.
+
 ## [1.4.0] - 2026-12-13
 
 ### Fixed
